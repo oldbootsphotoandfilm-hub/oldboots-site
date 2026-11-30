@@ -747,6 +747,21 @@ position:fixed;inset:0;z-index:99999;overflow-y:auto;-webkit-overflow-scrolling:
 #ob .incp .incA{display:flex;flex-wrap:wrap;gap:4px 18px;margin-top:12px}
 #ob .incp .incA button{font:500 11px/1.5 Montserrat,Arial,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#454205;border-bottom:1px solid currentColor;padding:4px 0}
 #ob .incp .incV{font:italic 13px Lora,serif;color:#6b6548;text-align:center;padding:10px 0}
+
+/* ---------- monitor de computador: aproveitar a largura ---------- */
+@media(min-width:1280px){
+#ob .w1{max-width:1440px;margin-left:auto;margin-right:auto;padding-left:64px;padding-right:64px}
+#ob .w1.wkb{max-width:none;margin-left:0;margin-right:0}
+#ob .dk2{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(300px,1fr);gap:0 72px;align-items:start}
+#ob .dk2>.dkB{position:sticky;top:24px}
+#ob .dkag{grid-template-columns:minmax(0,2.3fr) minmax(300px,1fr)}
+#ob .dkag .cd{min-height:118px}
+#ob .pils{max-width:none;grid-template-columns:repeat(auto-fill,minmax(230px,1fr))}
+}
+@media(min-width:1700px){
+#ob .w1{max-width:1640px}
+#ob .dkag .cd{min-height:132px}
+}
 </style>
 
 <div id="ob" lang="pt-PT">
@@ -1317,8 +1332,8 @@ function vHoje() {
   return '<div class="w1">' +
     '<p class="hdt"><span>' + E(dsem.charAt(0).toUpperCase() + dsem.slice(1)) + ',</span> ' + E(dmes) + '</p>' +
     (pils.length ? '<div class="pils">' + pils.map(function (x) { return '<button class="pil ' + x[2] + '" data-a="hojeIr" data-v="' + x[3] + '"><span class="pi"></span><span class="pt2">' + E(x[0]) + '</span><b>' + x[1] + '</b></button>'; }).join('') + '</div>' : '<p class="em" style="margin-top:14px">Tudo em dia por hoje.</p>') +
-    '<div id="hj-pos">' + avisosPos() + '</div>' + (tarefas ? '<div id="hj-tar"><hr class="st"><p class="lb gl">Por fazer</p>' + tarefas + '</div>' : '') + (dono() ? blocoLembretes() : meusPedidos()) +
-    '<hr class="st"><p class="lb gl">Próximos eventos · 30 dias</p>' + (ev.slice(0, 4).map(evRow).join('') || '<p class="em">Sem eventos nos próximos 30 dias.</p>') +
+    '<div class="dk2"><div class="dkA"><div id="hj-pos">' + avisosPos() + '</div>' + (tarefas ? '<div id="hj-tar"><hr class="st"><p class="lb gl">Por fazer</p>' + tarefas + '</div>' : '') + (dono() ? blocoLembretes() : meusPedidos()) + '</div>' +
+    '<div class="dkB"><hr class="st"><p class="lb gl">Próximos eventos · 30 dias</p>' + (ev.slice(0, 4).map(evRow).join('') || '<p class="em">Sem eventos nos próximos 30 dias.</p>') + '</div></div>' +
     '<p class="ft" style="margin-top:40px">' + E(BK) + '</p></div>';
 }
 // lembretes automáticos de pagamento: desligados (aviso) ou os que saem amanhã, para corrigir antes; quota de e-mails
@@ -1704,10 +1719,10 @@ function vAg() {
   var rep = Object.keys(M).filter(function (k) { return k.slice(0, 7) === mk && bad(M[k]); }).sort();
   return '<div class="w1"><div class="pt"><div><p class="lb">Agenda de eventos</p><h1 class="h1">' + E(cap(cal.toLocaleDateString('pt-PT', { month: 'long', year: 'numeric' }))) + '</h1></div><div class="mnav"><button class="bt" data-a="mes" data-v="-1">← Anterior</button><button class="bt" data-a="mes" data-v="1">Seguinte →</button></div></div>' +
     (rep.length ? '<p class="warn">' + tg('Data repetida', 'rd') + E(lista(rep.map(fds))) + ': mais de um evento no mesmo dia.</p>' : '') +
-    '<div class="cal">' + ['seg', 'ter', 'qua', 'qui', 'sex', 'sáb', 'dom'].map(function (x) { return '<div class="wd">' + x + '</div>'; }).join('') + g + '</div>' +
-    '<p class="leg"><span class="en c">Casamento</span><span class="en e">Ensaio ou evento</span><span class="en o">Orçamento em aberto</span>' + tg('Data repetida', 'rd') + '</p>' +
-    '<hr class="st"><p class="lb gl">' + (sel ? E(fd(sel)) : 'Próximos eventos') + '</p>' +
-    (lst.map(function (x) { var dd = x.d || sel; return '<div class="rw" data-a="' + (x.t === 'c' ? 'f' : 'o') + '" data-id="' + E(x.id) + '"><span class="n">' + fds(dd) + '</span><div><b>' + E(x.n) + '</b>' + (x.e ? tg('Ensaio / evento', 'bl') : '') + (x.t === 'o' ? tg('Orçamento', 'ne') : '') + (bad(M[dd]) ? tg('Data repetida', 'rd') : '') + '<small>' + fd(dd) + ' ' + E(x.h || '') + '</small></div><span></span></div>'; }).join('') || '<p class="em">Sem eventos.</p>') + '</div>';
+    '<div class="dk2 dkag"><div class="dkA"><div class="cal">' + ['seg', 'ter', 'qua', 'qui', 'sex', 'sáb', 'dom'].map(function (x) { return '<div class="wd">' + x + '</div>'; }).join('') + g + '</div>' +
+    '<p class="leg"><span class="en c">Casamento</span><span class="en e">Ensaio ou evento</span><span class="en o">Orçamento em aberto</span>' + tg('Data repetida', 'rd') + '</p></div>' +
+    '<div class="dkB"><hr class="st"><p class="lb gl">' + (sel ? E(fd(sel)) : 'Próximos eventos') + '</p>' +
+    (lst.map(function (x) { var dd = x.d || sel; return '<div class="rw" data-a="' + (x.t === 'c' ? 'f' : 'o') + '" data-id="' + E(x.id) + '"><span class="n">' + fds(dd) + '</span><div><b>' + E(x.n) + '</b>' + (x.e ? tg('Ensaio / evento', 'bl') : '') + (x.t === 'o' ? tg('Orçamento', 'ne') : '') + (bad(M[dd]) ? tg('Data repetida', 'rd') : '') + '<small>' + fd(dd) + ' ' + E(x.h || '') + '</small></div><span></span></div>'; }).join('') || '<p class="em">Sem eventos.</p>') + '</div></div></div>';
 }
 
 function vPag() {
