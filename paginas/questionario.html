@@ -308,8 +308,8 @@ Object.assign(TX, {
   entregue: ['Entregue', 'Delivered'], prevista: ['Entrega prevista a', 'Expected delivery'], fase: ['Fase', 'Stage'],
   p_fotos: ['Fotografias', 'Photos'], p_teaser: ['Teaser', 'Teaser'], p_highlights: ['Highlights', 'Highlights'], p_trailer: ['Filme (trailer)', 'Film (trailer)'],
   'e_Por começar': ['Na fila de edição', 'In the editing queue'], 'e_Escolha das fotos': ['Seleção das fotografias', 'Selecting your photos'], e_Edição: ['Edição', 'Editing'], e_Entregue: ['Entregue', 'Delivered'],
-  e_Decupagem: ['A rever todo o material', 'Reviewing all footage'], 'e_Separação das músicas': ['Escolha da música', 'Choosing the music'], 'e_Cortes iniciais': ['Primeira montagem', 'First cut'],
-  'e_Color grading': ['Tratamento de cor', 'Colour grading'], 'e_Ajustes finais': ['Ajustes finais', 'Final touches'],
+  e_Músicas: ['Escolha das músicas', 'Choosing the music'], e_Decupagem: ['A rever todo o material', 'Reviewing all footage'], e_Montagem: ['Montagem', 'Editing the story'],
+  'e_Sound FX': ['Efeitos sonoros', 'Sound effects'], 'e_Tratamento de áudio': ['Tratamento de áudio', 'Audio mixing'], e_Color: ['Tratamento de cor', 'Colour grading'], 'e_Ajustes finais': ['Ajustes finais', 'Final touches'],
   comeca: ['Começa depois do casamento', 'Starts after the wedding'],
   feito: ['Feito por', 'Made by'], falar: ['Falar connosco no WhatsApp', 'Message us on WhatsApp'],
   Paga: ['Paga', 'Paid'], Pendente: ['Pendente', 'Pending'], 'Em atraso': ['Em atraso', 'Overdue'], Parcial: ['Parcial', 'Partly paid'],
@@ -783,11 +783,11 @@ function demoDados() {
       parcelas: [{ n: 1, vence: d(60), valor: 800, estado: 'Pendente' }, { n: 2, vence: d(110), valor: 800, estado: 'Pendente' }],
       pagamentos: [{ data: d(-20), valor: 800, tipo: 'Depósito', parcela: '' }],
       contrato: 'assinado', resumo: true, contrato_pdf: true,
-      trabalho: [{ parte: 'fotos', etapa: 'Por começar', passo: 0, passos: 4, prazo: d(150) }, { parte: 'teaser', etapa: 'Por começar', passo: 0, passos: 7, prazo: d(140) }, { parte: 'highlights', etapa: 'Por começar', passo: 0, passos: 7, prazo: d(170) }]
+      trabalho: [{ parte: 'fotos', etapa: 'Por começar', passo: 0, passos: 4, prazo: d(150) }, { parte: 'teaser', etapa: 'Por começar', passo: 0, passos: 9, prazo: d(140) }, { parte: 'highlights', etapa: 'Por começar', passo: 0, passos: 9, prazo: d(170) }]
     }
   };
 }
-var DEMO_ET = { fotos: ['Por começar', 'Escolha das fotos', 'Edição', 'Entregue'], v: ['Por começar', 'Decupagem', 'Separação das músicas', 'Cortes iniciais', 'Color grading', 'Ajustes finais', 'Entregue'] };
+var DEMO_ET = { fotos: ['Por começar', 'Escolha das fotos', 'Edição', 'Entregue'], v: ['Por começar', 'Músicas', 'Decupagem', 'Montagem', 'Sound FX', 'Tratamento de áudio', 'Color', 'Ajustes finais', 'Entregue'] };
 // exemplo: clicar no trilho muda a etapa (só no ecrã, não grava em lado nenhum)
 function demoPasso(tb, ev) {
   var idx = +tb.dataset.i, t = S.info.trabalho[idx], tr = tb.querySelector('.trilho'), r = tr.getBoundingClientRect(), fr = Math.min(1, Math.max(0, (ev.clientX - r.left) / r.width));

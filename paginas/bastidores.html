@@ -2252,7 +2252,8 @@ function vProp() { return ''; }
 /* ---------- Produção: pós-produção (quadro kanban) e equipamento ---------- */
 // fotos: um cartão por projeto; vídeo: um cartão por peça (teaser, highlights, trailer), cada uma com as suas etapas
 var ETF = ['Por começar', 'Escolha das fotos', 'Edição', 'Entregue'];
-var ETV = ['Por começar', 'Decupagem', 'Separação das músicas', 'Cortes iniciais', 'Edição', 'Color grading', 'Ajustes finais', 'Entregue'];
+var ETV = ['Por começar', 'Músicas', 'Decupagem', 'Montagem', 'Sound FX', 'Tratamento de áudio', 'Color', 'Ajustes finais', 'Entregue'];
+var ETV_ANT = { 'Separação das músicas': 'Músicas', 'Cortes iniciais': 'Montagem', 'Edição': 'Montagem', 'Color grading': 'Color' }; // nomes antigos, só para ler
 var PECAS = [['teaser', 'Teaser'], ['highlights', 'Highlights'], ['trailer', 'Trailer']];
 var ETAPAS = { fotos: ETF, teaser: ETV, highlights: ETV, trailer: ETV };
 var CAT_EQ = ['Armazenamento', 'Nuvem', 'Câmara', 'Lente', 'Drone', 'Áudio', 'Iluminação', 'Estabilizador', 'Outro'];
@@ -2271,7 +2272,7 @@ function projetos() {
     if (!p.id_cliente && c.status === 'Concluído') p = { _auto: true };
     return { c: c, p: p }; });
 }
-var etapaDe = function (p, k) { if (p._auto) return 'Entregue'; var e = p[k + '_etapa']; return ETAPAS[k].indexOf(e) >= 0 ? e : 'Por começar'; };
+var etapaDe = function (p, k) { if (p._auto) return 'Entregue'; var e = p[k + '_etapa']; if (k !== 'fotos' && ETV_ANT[e]) e = ETV_ANT[e]; return ETAPAS[k].indexOf(e) >= 0 ? e : 'Por começar'; };
 // backups: 1 e 2 em discos diferentes; o 3.º (nuvem ou fora de casa) é opcional. Um backup apagado depois da entrega continua a contar como feito.
 var BKN = ['1', '2', '3'];
 var nConf = function (p) { return BKN.filter(function (n) { return !!p['backup_' + n + '_confirmado_por']; }).length; };
@@ -2293,12 +2294,20 @@ function tarefasPos() {
 // quem está a usar o app (para o "Hoje" mostrar só o que é seu); a conta Old Boots vê tudo
 var EU = function () { return /gabriel/i.test(ME) ? 'Gabriel' : /ylana/i.test(ME) ? 'Ylana' : ''; };
 
+function deckM(st, chave) {
+  deckM.ligado = !!(st && st.ligado);
+  openM('<p class="lb">Produção</p><h3 class="h2 mh2">Old Deck no Mac</h3>' +
+    '<p class="sm">O programa do Mac lê aqui os projetos de vídeo em pós-produção e, quando mudas de fase no cronómetro, avança a etapa da peça (nunca recua nem marca «Entregue»). Os tempos de edição ficam só no Mac.</p>' +
+    (chave ? '<p class="lb" style="margin-top:14px">Chave nova · cole-a no Old Deck (Definições → Bastidores)</p><input id="deckch" readonly value="' + E(chave) + '" style="width:100%;font-family:monospace;font-size:13px" onclick="this.select()"><p class="sm">Por segurança só aparece agora. Se a perder, crie outra.</p><div class="btns"><button class="b1" data-a="deckCop">Copiar chave</button></div>' :
+      '<p class="sm" style="margin-top:12px"><b>' + (st && st.ligado ? 'Ligado' : 'Desligado') + '</b>' + (st && st.ligado ? ' · chave criada a ' + E(st.desde) + (st.quem ? ' por ' + E(st.quem) : '') + (st.usado ? ' · último uso ' + E(st.usado) : '') : '') + '</p>') +
+    '<div class="btns">' + (st && st.ligado ? '<button class="b2" data-a="deckDesligar">Desligar</button>' : '') + '<button class="' + (chave ? 'b2' : 'b1') + '" data-a="deckLigar">' + (st && st.ligado ? 'Criar chave nova' : 'Ligar o Old Deck') + '</button></div>');
+}
 function vPos() {
   var t = KB.t, todas = tarefasPos(), abertas = function (tp) { return todas.filter(function (x) { return (tp === 'fotos' ? x.k === 'fotos' : x.k !== 'fotos') && etapaDe(x.p, x.k) !== 'Entregue'; }).length; };
   var L = todas.filter(function (x) { return (t === 'fotos' ? x.k === 'fotos' : x.k !== 'fotos' && (!KB.pc || x.k === KB.pc)) && (!KB.r || (KB.r === '-' ? !x.p[x.k + '_responsavel'] : x.p[x.k + '_responsavel'] === KB.r)); });
   var semBk = projetos().filter(function (x) { return !backupOk(x.p); }).length, et = t === 'fotos' ? ETF : ETV;
   if (KB.bk && semBk) L = L.filter(function (x) { return !backupOk(x.p); }); else KB.bk = false;
-  return '<div class="w1 wkb"><div class="pt"><div><p class="lb">Produção</p><h1 class="h1">Pós-produção</h1></div></div>' +
+  return '<div class="w1 wkb"><div class="pt"><div><p class="lb">Produção</p><h1 class="h1">Pós-produção</h1></div>' + (t === 'video' ? '<button class="b2" data-a="deck">Old Deck</button>' : '') + '</div>' +
     '<div class="ctab" role="tablist">' + [['fotos', 'Fotos', abertas('fotos')], ['video', 'Vídeos', abertas('video')]].map(function (x) { return '<button role="tab" data-a="kbt" data-v="' + x[0] + '" class="' + (t === x[0] ? 'on' : '') + '" aria-selected="' + (t === x[0]) + '">' + x[1] + '<small>' + x[2] + '</small></button>'; }).join('') + '</div>' +
     '<div class="fbar"><div class="seg" role="group" aria-label="Responsável">' + [['', 'Todos'], ['Gabriel', 'Gabriel'], ['Ylana', 'Ylana'], ['-', 'Sem responsável']].map(function (x) { return '<button data-a="kbr" data-v="' + x[0] + '" class="' + (KB.r === x[0] ? 'on' : '') + '">' + x[1] + '</button>'; }).join('') + '</div>' +
     (t === 'video' ? '<div class="seg" role="group" aria-label="Peça">' + [['', 'Todas as peças']].concat(PECAS).map(function (x) { return '<button data-a="kbp" data-v="' + x[0] + '" class="' + (KB.pc === x[0] ? 'on' : '') + '">' + x[1] + '</button>'; }).join('') + '</div>' : '') + '</div>' +
@@ -2871,6 +2880,17 @@ var act = {
   opc: function (d) { var n = +d.v, v = ''; if (n) { var t = new Date(); t.setDate(t.getDate() + n); v = iso(t); } run(rpc('api_upd', 'Orçamentos', d.id, { proximo_contacto: v }), v ? 'Próximo contacto: ' + fdc(v) : 'Próximo contacto sem data', function () { orcF(d.id); }); },
   apps: function () { abrirApps(); },
   kbt: function (d) { KB.t = d.v === 'video' ? 'video' : 'fotos'; render(); },
+  // Old Deck (programa do Mac): chave própria para ler os projetos de vídeo e avançar etapas; os tempos ficam no Mac
+  deck: function () {
+    openM('<p class="lb">Produção</p><h3 class="h2 mh2">Old Deck no Mac</h3><p class="sm">A carregar…</p>');
+    rpcAgora('api_deck_estado', []).then(deckM, function (e) { toast(e.message, 1); closeM(); });
+  },
+  deckLigar: function () {
+    var faz = function () { rpcAgora('api_deck_ligar', []).then(function (r) { deckM(r.estado, r.chave); }, function (e) { toast(e.message, 1); }); };
+    if (deckM.ligado) ask('Criar uma chave nova?', faz, 'Criar chave', '<p class="sm">A chave atual deixa de funcionar. Terá de colar a nova no Old Deck.</p>'); else faz();
+  },
+  deckDesligar: function () { ask('Desligar o Old Deck?', function () { rpcAgora('api_deck_desligar', []).then(function (r) { deckM(r); toast('Old Deck desligado'); }, function (e) { toast(e.message, 1); }); }, 'Desligar', '<p class="sm">O Mac deixa de ver os projetos e de atualizar as etapas. Os tempos guardados no Mac não se perdem.</p>'); },
+  deckCop: function () { var c = $('#deckch'); if (!c) return; var v = c.value; try { navigator.clipboard.writeText(v).then(function () { toast('Chave copiada'); }, function () { c.select(); }); } catch (e) { c.select(); } },
   kbr: function (d) { KB.r = d.v; closeM(); render(); },
   kbp: function (d) { KB.pc = d.v; closeM(); render(); },
   kbk: function () { KB.bk = !KB.bk; render(); },
