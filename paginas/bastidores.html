@@ -2312,7 +2312,7 @@ var EU = function () { return /gabriel/i.test(ME) ? 'Gabriel' : /ylana/i.test(ME
 function deckM(st, chave) {
   deckM.ligado = !!(st && st.ligado);
   openM('<p class="lb">Produção</p><h3 class="h2 mh2">Old Deck no Mac</h3>' +
-    '<p class="sm">O programa do Mac lê aqui os projetos de vídeo em pós-produção e, quando mudas de fase no cronómetro, avança a etapa da peça (nunca recua nem marca «Entregue»). Os tempos de edição ficam só no Mac.</p>' +
+    '<p class="sm">O programa do Mac lê aqui os projetos de vídeo em pós-produção e os trabalhos da Old Media por entregar e, quando mudas de fase no cronómetro, avança a etapa da peça (nunca recua nem marca «Entregue»). Os tempos de edição ficam só no Mac.</p>' +
     (chave ? '<p class="lb" style="margin-top:14px">Chave nova · cole-a no Old Deck (Ligações → Bastidores)</p><input id="deckch" readonly value="' + E(chave) + '" style="width:100%;font-family:monospace;font-size:13px" onclick="this.select()"><p class="sm">Por segurança só aparece agora. Se a perder, crie outra.</p><div class="btns"><button class="b1" data-a="deckCop">Copiar chave</button></div>' :
       '<p class="sm" style="margin-top:12px"><b>' + (st && st.ligado ? 'Ligado' : 'Desligado') + '</b>' + (st && st.ligado ? ' · chave criada a ' + E(st.desde) + (st.quem ? ' por ' + E(st.quem) : '') + (st.usado ? ' · último uso ' + E(st.usado) : '') : '') + '</p>') +
     '<div class="btns">' + (st && st.ligado ? '<button class="b2" data-a="deckDesligar">Desligar</button>' : '') + '<button class="' + (chave ? 'b2' : 'b1') + '" data-a="deckLigar">' + (st && st.ligado ? 'Criar chave nova' : 'Ligar o Old Deck') + '</button></div>');
