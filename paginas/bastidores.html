@@ -2278,7 +2278,14 @@ var temFotos = function (c) { return String(c.tipo_de_servico || '') !== 'Vídeo
 var posDe = function (id) { return (D.pos || []).find(function (x) { return x.id_cliente === id; }) || {}; };
 var nomePeca = function (k) { return k === 'fotos' ? 'Fotos' : (PECAS.find(function (x) { return x[0] === k; }) || ['', k])[1]; };
 // peças de vídeo deste projeto (por defeito as três; o casal pode ter só algumas)
-var pecasDe = function (p) { var v = String(p.video_pecas || ''); if (!v) return PECAS.map(function (x) { return x[0]; }); return v.split(',').filter(function (k) { return ETAPAS[k] && k !== 'fotos'; }); };
+// peças de vídeo: as escolhidas na pós-produção; senão, as que estão em «O que inclui» do casal (ex.: sem highlights se não os contratou)
+var pecasDe = function (p, c) {
+  var v = String(p.video_pecas || ''), todas = PECAS.map(function (x) { return x[0]; });
+  if (v) return v.split(',').filter(function (k) { return ETAPAS[k] && k !== 'fotos'; });
+  if (!c) return todas;
+  var inc = incLista(c).join('\n'), re = { teaser: /teaser/i, highlights: /highlight/i, trailer: /trailer/i }, l = todas.filter(function (k) { return re[k] && re[k].test(inc); });
+  return l.length ? l : todas;
+};
 // entram na pós-produção no dia do evento (clientes fechados ou concluídos)
 function projetos() {
   return D.cli.filter(function (c) { return c.data_do_evento && c.data_do_evento <= TODAY && (c.status === 'Fechado' || c.status === 'Concluído'); })
@@ -2295,7 +2302,7 @@ var mais6m = function (s) { var m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(String(s || '
 var nAtivos = function (p) { return BKN.filter(function (n) { return !!p['backup_' + n + '_confirmado_por'] && !p['backup_' + n + '_apagado']; }).length; };
 var backupOk = function (p) { return !!p._auto || p.cartoes_descarregados === 'Sim' && nConf(p) >= 2; };
 var podeFormatar = function (p) { return p.cartoes_descarregados === 'Sim' && nAtivos(p) >= 2; };
-var entregue = function (c, p) { return (!temFotos(c) || etapaDe(p, 'fotos') === 'Entregue') && (!temVideo(c) || pecasDe(p).every(function (k) { return etapaDe(p, k) === 'Entregue'; })); };
+var entregue = function (c, p) { return (!temFotos(c) || etapaDe(p, 'fotos') === 'Entregue') && (!temVideo(c) || pecasDe(p, c).every(function (k) { return etapaDe(p, k) === 'Entregue'; })); };
 // dias desde que os cartões foram descarregados (para o alarme de cartões sem os 2 backups)
 var diasCartoes = function (p) { var m = /^(\d{4})-(\d\d)-(\d\d)/.exec(String(p.cartoes_em || '')); return m ? Math.floor((Date.now() - new Date(+m[1], m[2] - 1, +m[3])) / 864e5) : -1; };
 var prazoTxt = function (p, k) { var d = p[k + '_prazo']; if (!d || etapaDe(p, k) === 'Entregue') return ''; var n = dias(d); return n < 0 ? '<span class="atr">atrasado ' + pl(-n, 'dia', 'dias') + '</span>' : n === 0 ? '<span class="atr">entrega hoje</span>' : 'entrega ' + fdc(d) + ' · faltam ' + n; };
@@ -2304,7 +2311,7 @@ var nomeUn = function (id) { var u = (D.eq || []).find(function (x) { return Str
 var unidades = function () { return (D.eq || []).filter(function (x) { return x.categoria === 'Armazenamento' || x.categoria === 'Nuvem'; }); };
 // todos os cartões: [{ c, p, k }] — k = 'fotos' ou a peça de vídeo
 function tarefasPos() {
-  var l = []; projetos().forEach(function (x) { if (temFotos(x.c)) l.push({ c: x.c, p: x.p, k: 'fotos' }); if (temVideo(x.c)) pecasDe(x.p).forEach(function (k) { l.push({ c: x.c, p: x.p, k: k }); }); }); return l;
+  var l = []; projetos().forEach(function (x) { if (temFotos(x.c)) l.push({ c: x.c, p: x.p, k: 'fotos' }); if (temVideo(x.c)) pecasDe(x.p, x.c).forEach(function (k) { l.push({ c: x.c, p: x.p, k: k }); }); }); return l;
 }
 // quem está a usar o app (para o "Hoje" mostrar só o que é seu); a conta Old Boots vê tudo
 var EU = function () { return /gabriel/i.test(ME) ? 'Gabriel' : /ylana/i.test(ME) ? 'Ylana' : ''; };
@@ -2396,7 +2403,7 @@ function moverEtapa(id, k, e) {
 })();
 
 function abrirProjeto(id) {
-  var c = cli(id); if (!c || !c.id) return; var p = posDe(id), un = unidades(), pcs = pecasDe(p);
+  var c = cli(id); if (!c || !c.id) return; var p = posDe(id), un = unidades(), pcs = pecasDe(p, c);
   var opU = function (v) { return '<option value="">—</option>' + un.map(function (u) { return '<option value="' + E(u.id) + '"' + (String(u.id) === String(v) ? ' selected' : '') + '>' + E([u.nome, u.capacidade].filter(Boolean).join(' · ')) + (u.ativo === 'Não' ? ' (inativo)' : '') + '</option>'; }).join(''); };
   var bloco = function (k) {
     return '<div class="pjb" data-bk="' + k + '"><p class="lb">' + nomePeca(k) + '</p><div class="fm pj"><label><span>Responsável</span><select data-p="' + k + '_responsavel">' + [['', '—'], ['Gabriel', 'Gabriel'], ['Ylana', 'Ylana']].map(function (o) { return '<option value="' + o[0] + '"' + ((p[k + '_responsavel'] || '') === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></label>' +
