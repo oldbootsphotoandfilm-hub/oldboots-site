@@ -207,7 +207,7 @@ function doHash() {
   if (ja) { novo(ja); toast('Já existe a proposta ' + ja.id + ' para este pedido: aberta para editar.'); return; }
   novo();
   F.casal = String(o.casal || '').slice(0, 120); F.data = /^\d{4}-\d{2}-\d{2}$/.test(o.data || '') ? o.data : ''; F.local = String(o.local || '').slice(0, 160); F.tel = String(o.tel || '').slice(0, 40); F.orc = orc; if (o.idioma === 'en' || o.idioma === 'pt') F.idioma = o.idioma; // língua do cliente escolhida nos Bastidores (pode mudar-se aqui)
-  if (o.parceiro && (D.parceiros || []).some(function (x) { return x.id === o.parceiro; })) F.parceiro = o.parceiro; // pedido que veio de um parceiro (ex.: Glit Wedding)
+  if (o.parceiro && (D.parceiros || []).some(function (x) { return x.id === String(o.parceiro).split(':')[0]; })) { var pp = String(o.parceiro).split(':'); F.parceiro = pp[0] + (pp[1] === '5' || pp[1] === '2h' ? ':' + pp[1] : ''); } // pedido que veio de um parceiro (ex.: Glit Wedding)
   render(); if (F.casal) toast('Dados do pedido ' + (orc || '') + ' preenchidos.');
 }
 
@@ -222,7 +222,7 @@ function novo(p) {
 }
 function lerForm() {
   ['casal', 'data', 'local', 'tel', 'video', 'validade', 'deslocacao'].forEach(function (k) { var i = $('#f_' + k); if (i) F[k] = i.value.trim(); });
-  F.iva = $('#f_iva').checked; var fp = $('#f_parceiro'); if (fp) F.parceiro = fp.value;
+  F.iva = $('#f_iva').checked; var fp = $('#f_parceiro'), fv = $('#f_vantagem'); if (fp) F.parceiro = fp.value ? fp.value + (fv && fv.value ? ':' + fv.value : '') : '';
   $$('[data-p]').forEach(function (i) { F.precos[i.dataset.p] = i.value.trim() === '' ? '' : +i.value.replace(',', '.'); });
   F.extras = $$('[data-x]').filter(function (i) { return i.checked; }).map(function (i) { return i.dataset.x; });
   F.mais = $$('[data-xn]').map(function (i) { var pr = $('[data-xp="' + i.dataset.xn + '"]'), v = pr ? pr.value.trim().replace(',', '.') : ''; return { n: i.value.trim(), p: v === '' ? '' : +v }; });
@@ -238,8 +238,10 @@ function vNova() {
     '<div class="fd"><span>Idioma da proposta</span><div class="sg" role="group" aria-label="Idioma"><button type="button" data-a="lang" data-v="pt" class="' + (F.idioma === 'pt' ? 'on' : '') + '" aria-pressed="' + (F.idioma === 'pt') + '">Português</button><button type="button" data-a="lang" data-v="en" class="' + (F.idioma === 'en' ? 'on' : '') + '" aria-pressed="' + (F.idioma === 'en') + '">English</button></div></div>' +
     '<div class="fd"><span>Tabela de preços</span><div style="display:flex;gap:18px;align-items:center;flex-wrap:wrap"><div class="sg" role="group" aria-label="Ano dos preços">' + anos().map(function (a) { return '<button type="button" data-a="ano" data-v="' + a + '" class="' + (+F.ano === a ? 'on' : '') + '" aria-pressed="' + (+F.ano === a) + '">' + a + '</button>'; }).join('') + '</div><button type="button" class="bt" data-a="edtab" style="font-size:11px" aria-expanded="' + EDT + '">' + (EDT ? 'Fechar tabela' : 'Editar tabela de ' + E(F.ano)) + '</button></div></div>' +
     '<label class="ck"><input type="checkbox" id="f_iva"' + (F.iva ? ' checked' : '') + '>Mostrar também o total com IVA (23%)</label>' +
-    ((D.parceiros || []).length ? '<label class="fd"><span>Parceiro</span><select class="in" id="f_parceiro"><option value="">Sem parceiro</option>' + D.parceiros.map(function (x) { return '<option value="' + E(x.id) + '"' + (F.parceiro === x.id ? ' selected' : '') + '>' + E(x.nome) + ' · −' + E(x.desconto) + '% nos pacotes</option>'; }).join('') + '</select></label>' : '') + '</div>' +
-    (F.parceiro ? '<p style="font-size:13px;color:var(--mt);margin:10px 0 0">Na página do casal, os pacotes aparecem com o desconto do parceiro (preço normal riscado ao lado). Os extras e a deslocação não têm desconto.</p>' : '') +
+    ((D.parceiros || []).length ? (function () { var pid = String(F.parceiro || '').split(':')[0], vt = String(F.parceiro || '').split(':')[1] || '', pc = (D.parceiros || []).filter(function (x) { return x.id === pid; })[0];
+      return '<label class="fd"><span>Parceiro</span><select class="in" id="f_parceiro"><option value="">Sem parceiro</option>' + D.parceiros.map(function (x) { return '<option value="' + E(x.id) + '"' + (pid === x.id ? ' selected' : '') + '>' + E(x.nome) + '</option>'; }).join('') + '</select></label>' +
+        (pc ? '<label class="fd"><span>Vantagem do casal (só dia completo)</span><select class="in" id="f_vantagem"><option value="">Ainda por escolher (mostra as duas)</option><option value="5"' + (vt === '5' ? ' selected' : '') + '>−' + E(pc.desconto) + '% no pacote</option><option value="2h"' + (vt === '2h' ? ' selected' : '') + '>+' + E(pc.horas || 2) + 'h extra grátis</option></select></label>' : ''); })() : '') + '</div>' +
+    (F.parceiro ? '<p style="font-size:13px;color:var(--mt);margin:10px 0 0">Vantagem do parceiro só nos pacotes de dia completo (fotos, filme ou os dois): o casal escolhe o desconto (preço normal riscado ao lado) ou as horas extra grátis (no Foto + Filme, para as duas equipas). Meio dia, extras e deslocação ficam com o preço normal.</p>' : '') +
     (EDT ? painelTabela() : '') +
     '<hr class="st"><div style="display:flex;justify-content:space-between;align-items:baseline;margin-top:22px;gap:12px;flex-wrap:wrap"><p class="lb">Preços desta proposta (sem IVA)</p><button type="button" class="bt" data-a="repor" style="font-size:11px">Repor tabela ' + E(F.ano) + '</button></div>' +
     '<div style="margin-top:8px">' + ITENS.map(function (i) { return linhaP(i[0], i[1], i[2]); }).join('') + '</div>' +
@@ -369,6 +371,7 @@ R.addEventListener('input', function (e) {
   if (i.dataset && i.dataset.p) { var k = i.dataset.p, base = (D.precos[F.ano] || {})[k], v = i.value.trim().replace(',', '.'), s = $('[data-iva="' + k + '"]'), dif = base !== undefined && String(v) !== String(base);
     i.classList.toggle('dif', dif); if (s) { s.className = dif ? 'dif' : ''; s.textContent = dif ? 'ajustado · tabela ' + eur(base) : 'c/ IVA ' + eur(v === '' ? '' : v * 1.23); } }
   if (i.id === 'f_casal') { var h = $('.h1'); if (h) h.textContent = i.value || 'Novo casal'; }
+  if (i.id === 'f_parceiro' || i.id === 'f_vantagem') { lerForm(); render(); } // mostra/esconde a escolha da vantagem
 });
 /* volta ao app depois de 1 minuto: atualiza a lista (vistas, PDF) sem perder o que está a escrever */
 var ultimaCarga = Date.now();

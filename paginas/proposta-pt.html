@@ -41,6 +41,7 @@ body.ob-expirada .ob-exp{display:block!important}
 .ob-anos button.on{background:#fff4cf;color:#2b2a07}
 .ob-anos button:focus-visible{outline:2px solid #fff4cf;outline-offset:2px}
 @keyframes obanos{from{opacity:0;transform:translateY(-10px)}}
+.ob-parc-nota{display:block;margin-top:.35em;font:500 max(9px,.42em)/1.3 Montserrat,Arial,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#c9a15a}
 .ob-riscado{opacity:.55;font-size:.86em;text-decoration-thickness:1px}
 .ob-parc{text-align:center;margin:6px auto 0;color:inherit;font-family:Montserrat,Arial,sans-serif}
 .ob-parc-x{display:block;font:300 18px/1 Montserrat,Arial,sans-serif;opacity:.7;margin-bottom:6px}
@@ -139,9 +140,9 @@ var B = document.body;
 if (!B || B.classList.contains('elementor-editor-active') || /elementor-preview/.test(location.search)) return; // no editor do Elementor mostra as etiquetas para editar
 var EN = IDIOMA === 'en';
 var L = EN ? { carregar: 'Preparing your proposal', falta: 'This link is incomplete. Please ask us for a new one.', nao: 'We could not open this proposal. Please try again in a moment or message us on WhatsApp.', semData: 'date to be confirmed', calc: 'To be calculated', consulta: 'On request', video: 'VIDEO IN THE ONLINE VERSION OF THIS PROPOSAL',
-  reservar: 'Hi! We saw the Old Boots proposal for {casal} ({data}) and would love to book the date.', reservarP: 'Hi! We saw the Old Boots {ano} prices and would love to know more.', reservarG: 'Hi! We are {parceiro} clients and saw the Old Boots {ano} prices. We would love to know more.', clientesDe: '{parceiro} clients', cond: '{parceiro} condition · −{d}% on packages', tituloP: 'Prices {ano}', renovar: 'Hi! The Old Boots proposal for {casal} has expired. Could you send us an updated one?' }
+  reservar: 'Hi! We saw the Old Boots proposal for {casal} ({data}) and would love to book the date.', reservarP: 'Hi! We saw the Old Boots {ano} prices and would love to know more.', reservarG: 'Hi! We are {parceiro} clients and saw the Old Boots {ano} prices. We would love to know more.', clientesDe: '{parceiro} clients', cond: '{parceiro} condition · −{d}% on packages', ou2h: 'or +{h} extra hours free', so2h: '+{h} extra hours free · {parceiro}', tituloP: 'Prices {ano}', renovar: 'Hi! The Old Boots proposal for {casal} has expired. Could you send us an updated one?' }
   : { carregar: 'A preparar a vossa proposta', falta: 'Este link está incompleto. Peça-nos um novo, por favor.', nao: 'Não conseguimos abrir esta proposta. Tente daqui a pouco ou fale connosco pelo WhatsApp.', semData: 'data a definir', calc: 'À calcular', consulta: 'Sob consulta', video: 'VÍDEO NA VERSÃO ONLINE DESTA PROPOSTA',
-  reservar: 'Olá! Vimos a proposta Old Boots para {casal} ({data}) e gostávamos de reservar a data.', reservarP: 'Olá! Vimos os preços Old Boots de {ano} e gostávamos de saber mais.', reservarG: 'Olá! Somos clientes da {parceiro} e vimos os preços Old Boots de {ano}. Gostávamos de saber mais.', clientesDe: 'Clientes {parceiro}', cond: 'Condição {parceiro} · −{d}% nos pacotes', tituloP: 'Preços {ano}', renovar: 'Olá! A proposta Old Boots para {casal} expirou. Podem enviar-nos uma proposta atualizada?' };
+  reservar: 'Olá! Vimos a proposta Old Boots para {casal} ({data}) e gostávamos de reservar a data.', reservarP: 'Olá! Vimos os preços Old Boots de {ano} e gostávamos de saber mais.', reservarG: 'Olá! Somos clientes da {parceiro} e vimos os preços Old Boots de {ano}. Gostávamos de saber mais.', clientesDe: 'Clientes {parceiro}', cond: 'Condição {parceiro} · −{d}% nos pacotes', ou2h: 'ou +{h}h extra grátis', so2h: '+{h}h extra grátis · {parceiro}', tituloP: 'Preços {ano}', renovar: 'Olá! A proposta Old Boots para {casal} expirou. Podem enviar-nos uma proposta atualizada?' };
 var q = new URLSearchParams(location.search), PDF = q.get('pdf') === '1', PREVIA = PDF || q.get('pre') === '1';
 var COD = (location.hash || '').replace(/^#/, '').trim();
 // página padrão (preços de um ano, sem casal): o widget do WordPress tem data-ano="2027"
@@ -245,11 +246,16 @@ function aplicar(d) {
   ['fotos_meio', 'fotos_completo', 'filme_meio', 'filme_completo', 'ff_meio', 'ff_completo', 'seg_fot', 'seg_vid', 'cer', 'hora', 'drone'].forEach(function (k) {
     var p = (d.precos || {})[k]; v[k] = dinheiro(p); v[k + '_iva'] = p === '' || p == null ? L.consulta : dinheiro(p * 1.23);
   });
-  var PAC = ['fotos_meio', 'fotos_completo', 'filme_meio', 'filme_completo', 'ff_meio', 'ff_completo'], ORIG = {};
-  if (d.parceiro && +d.parceiro.desconto > 0) PAC.forEach(function (k) { // parceiro: desconto só nos pacotes; o preço normal aparece riscado ao lado
-    var p = (d.precos || {})[k]; if (p === '' || p == null) return; var f = 1 - (+d.parceiro.desconto) / 100;
-    var pd = Math.floor(p * f); // arredondado para baixo ao euro
-    ORIG[k] = v[k]; ORIG[k + '_iva'] = v[k + '_iva']; v[k] = dinheiro(pd); v[k + '_iva'] = dinheiro(pd * 1.23);
+  var PAC = ['fotos_meio', 'fotos_completo', 'filme_meio', 'filme_completo', 'ff_meio', 'ff_completo'], ORIG = {}, NOTA = {};
+  // parceiro: vantagem só nos pacotes de dia completo. O casal escolhe −5% (preço normal riscado ao lado) OU +2h extra grátis.
+  // vantagem '' = ainda por escolher (mostra as duas) · '5' = só o desconto · '2h' = só as horas
+  var PCF = d.parceiro && d.parceiro.pacotes ? d.parceiro.pacotes : PAC, VT = d.parceiro ? String(d.parceiro.vantagem || '') : '';
+  if (d.parceiro && +d.parceiro.desconto > 0) PCF.forEach(function (k) {
+    if (PAC.indexOf(k) < 0) return; var p = (d.precos || {})[k]; if (p === '' || p == null) return;
+    if (VT !== '2h') { var pd = Math.floor(p * (1 - (+d.parceiro.desconto) / 100)); // arredondado para baixo ao euro
+      ORIG[k] = v[k]; ORIG[k + '_iva'] = v[k + '_iva']; v[k] = dinheiro(pd); v[k + '_iva'] = dinheiro(pd * 1.23); }
+    var h = +d.parceiro.horas || 0;
+    if (h && VT !== '5') NOTA[k] = NOTA[k + '_iva'] = (VT === '2h' ? L.so2h : L.ou2h).replace('{h}', h).replace('{parceiro}', d.parceiro.nome);
   });
   // troca {etiquetas} pelo texto da proposta (só em texto: nunca vira código)
   var raizes = document.querySelectorAll('.ob-sl, .ob-exp');
@@ -257,11 +263,12 @@ function aplicar(d) {
     var w = document.createTreeWalker(r, NodeFilter.SHOW_TEXT, null), n, l = [];
     while ((n = w.nextNode())) if (n.nodeValue.indexOf('{') >= 0) l.push(n);
     l.forEach(function (t) {
-      if (!/\{([a-z_]+)\}/.test(t.nodeValue) || !Object.keys(ORIG).some(function (k) { return t.nodeValue.indexOf('{' + k + '}') >= 0; })) { t.nodeValue = t.nodeValue.replace(/\{([a-z_]+)\}/g, function (m, k) { return Object.prototype.hasOwnProperty.call(v, k) ? v[k] : m; }); return; }
+      if (!/\{([a-z_]+)\}/.test(t.nodeValue) || !Object.keys(ORIG).concat(Object.keys(NOTA)).some(function (k) { return t.nodeValue.indexOf('{' + k + '}') >= 0; })) { t.nodeValue = t.nodeValue.replace(/\{([a-z_]+)\}/g, function (m, k) { return Object.prototype.hasOwnProperty.call(v, k) ? v[k] : m; }); return; }
       var fr = document.createDocumentFragment(), partes = t.nodeValue.split(/(\{[a-z_]+\})/);
       partes.forEach(function (x) { var m = /^\{([a-z_]+)\}$/.exec(x); if (!m) { if (x) fr.appendChild(document.createTextNode(x)); return; }
         var k = m[1]; if (ORIG[k]) { var s = document.createElement('s'); s.className = 'ob-riscado'; s.textContent = ORIG[k]; fr.appendChild(s); fr.appendChild(document.createTextNode(' ')); }
-        fr.appendChild(document.createTextNode(Object.prototype.hasOwnProperty.call(v, k) ? v[k] : x)); });
+        fr.appendChild(document.createTextNode(Object.prototype.hasOwnProperty.call(v, k) ? v[k] : x));
+        if (NOTA[k]) { var nt = document.createElement('span'); nt.className = 'ob-parc-nota'; nt.textContent = NOTA[k]; fr.appendChild(nt); } });
       t.parentNode.replaceChild(fr, t);
     });
   });
