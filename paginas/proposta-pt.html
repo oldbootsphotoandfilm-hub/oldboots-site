@@ -33,7 +33,7 @@ body:has(.ob-sl),body.ob-on{background:var(--ob-dk)!important;margin:0}
 .ob-cr{background:var(--ob-cr)!important;color:var(--ob-dk)}
 .ob-exp{display:none!important;background:var(--ob-cr)!important;color:var(--ob-dk);border-bottom:1px dashed #8a5a34}
 body.ob-expirada .ob-exp{display:block!important}
-.ob-a{opacity:0;transform:translateY(26px);transition:opacity .9s ease,transform .9s cubic-bezier(.2,.7,.2,1)}
+.ob-a{opacity:0;transform:translateY(12px);transition:opacity 1.6s cubic-bezier(.22,.61,.36,1),transform 1.6s cubic-bezier(.22,.61,.36,1)}
 .ob-a.ob-in{opacity:1;transform:none}
 .ob-anos{position:fixed;top:max(12px,env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);z-index:9999;display:flex;align-items:center;gap:4px;padding:5px 6px 5px 14px;background:rgba(43,42,7,.88);border:1px solid rgba(255,244,207,.35);border-radius:99px;font:500 11px/1 Montserrat,Arial,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#fff4cf;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);animation:obanos .6s ease both}
 .ob-anos span{margin-right:6px;opacity:.8}
@@ -200,7 +200,7 @@ function animar() {
   var io = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('ob-in'); io.unobserve(e.target); } }); }, { rootMargin: '0px 0px -8% 0px' });
   Array.prototype.forEach.call(document.querySelectorAll('.ob-sl'), function (sec) {
     var w = Array.prototype.filter.call(sec.querySelectorAll('.elementor-widget'), function (x) { return !x.querySelector('.elementor-widget') && x.offsetParent; });
-    w.forEach(function (x, i) { x.classList.add('ob-a'); x.style.transitionDelay = Math.min(i * 70, 420) + 'ms'; io.observe(x); });
+    w.forEach(function (x, i) { x.classList.add('ob-a'); x.style.transitionDelay = Math.min(i * 160, 800) + 'ms'; io.observe(x); });
   });
 }
 function aplicar(d) {
