@@ -472,7 +472,7 @@ document.addEventListener('visibilitychange', function () {
 /* ---------- regras ---------- */
 var vazio = function (x) { return x == null || x === '' || x === false || (Array.isArray(x) && !x.length); };
 var visivel = function (c) { if (!c.se) return true; var v = S.v[c.se[0]]; return Array.isArray(v) ? v.indexOf(c.se[1]) >= 0 : v === c.se[1]; };
-var faltam = function (i) { return CAMPOS.filter(function (c) { return c.p === i && c.r && visivel(c) && vazio(S.v[c.k]); }); };
+var faltam = function (i) { if (DEMO) return []; /* exemplo: passa todos os passos sem preencher */ return CAMPOS.filter(function (c) { return c.p === i && c.r && visivel(c) && vazio(S.v[c.k]); }); };
 var preenchidos = function (i) { return CAMPOS.filter(function (c) { return c.p === i && c.t !== 'ro' && !vazio(c.t === 'pes' ? (S.v.pessoas || []).filter(function (p) { return p.n; }) : S.v[c.k]); }).length; };
 var dt = function (iso, o) { var p = String(iso).split('-'); return p.length === 3 ? new Date(+p[0], p[1] - 1, +p[2]).toLocaleDateString(L === 'en' ? 'en-GB' : 'pt-PT', o || { day: 'numeric', month: 'long', year: 'numeric' }) : ''; };
 var rotOp = function (c, v) { var o = (c.o || []).find(function (x) { return x[0] === v; }); return o ? (L === 'en' ? o[2] : o[1]) : v; };
@@ -685,7 +685,7 @@ A.addEventListener('click', function (e) {
   else if (b.dataset.fx) { S.v[b.dataset.fx].splice(+b.dataset.i, 1); mudou(b.dataset.fx); R.querySelector('[data-fl="' + b.dataset.fx + '"]').innerHTML = listaF(b.dataset.fx); }
   else if (b.dataset.ir != null) { P = +b.dataset.ir; guardaLocal(); render(); }
 });
-$$('.lg button').forEach(function (b) { b.onclick = function () { L = b.dataset.lang; L_MAO = true; ls.set('ob_q_lang_' + COD, L); render(); }; });
+$$('.lg button').forEach(function (b) { b.onclick = function () { L = b.dataset.lang; L_MAO = true; ls.set('ob_q_lang_' + COD, L); if (DEMO && S) S.v = demoRespostas(); render(); }; });
 
 // ficheiros: as imagens são reduzidas no aparelho (rápido mesmo com dados móveis); cada ficheiro vai logo para o servidor
 function lerURL(file, cb) { var r = new FileReader(); r.onload = function () { cb(r.result); }; r.onerror = function () { cb(''); }; r.readAsDataURL(file); }
@@ -787,6 +787,42 @@ function demoDados() {
     }
   };
 }
+// exemplo para reuniões: questionário já preenchido (respostas fictícias, fotos de exemplo); muda com a língua
+var DEMO_FOTOS = ['g70m4fgm0kyf4h82/original/AD8.JPG', 'faz0c8gqs30olxh7/original/RJ68_1.JPG', 'dw2bgn8tdrekacam/original/IMG1443_1.JPG', 'f5jirja9grixe3ur/original/PQ_PREVIAS3.JPG', 'v1cba2gaw9bphr9r/original/PORTFOLIO9.JPG', 'vlld1znsn2lvefq0/original/PQ_Wedding155.JPG'];
+function demoAvatar(cor) { // silhueta neutra (não são pessoas reais)
+  return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80"><rect width="80" height="80" fill="' + cor + '"/><circle cx="40" cy="31" r="14" fill="#f4efe3" opacity=".9"/><path d="M14 80c2-17 13-26 26-26s24 9 26 26z" fill="#f4efe3" opacity=".9"/></svg>');
+}
+function demoRespostas() {
+  var en = L === 'en', w = function (pt, e) { return en ? e : pt; };
+  var fotos = DEMO_FOTOS.map(function (f, i) { var id = 'demoInsp' + i; THUMB[id] = 'https://vcdn-b832094.content.vidflow.co/hi_res/p/galleries/rqladb2i/photos/' + f + '?width=300&height=300&optimize=image'; return { id: id, n: w('inspiracao-', 'inspiration-') + (i + 1) + '.jpg', s: (180 + i * 37) + ' KB' }; });
+  var cores = ['#8a7a55', '#6f6648', '#a4572d', '#5b523a', '#9c8f6a'];
+  var pes = [['Ana', 'mae', 1], ['Rui', 'pai', 1], ['Maria', 'avo_f', 1], ['Joana', 'madrinha', 0], ['Pedro', 'padrinho', 0]].map(function (x, i) { var id = 'demoPes' + i; THUMB[id] = demoAvatar(cores[i]); return { n: x[0], r: x[1], f: id, e: x[2] }; });
+  return {
+    casal: 'Inês & Tomás', h_cobertura: '13:00', h_cerimonia: '16:00',
+    loc_noiva: w('Casa dos pais da Inês, Rua das Flores 12, Leiria', 'Inês’s parents’ house, Rua das Flores 12, Leiria'),
+    loc_noivo: w('Hotel Exemplo, quarto 204, Leiria', 'Hotel Exemplo, room 204, Leiria'),
+    loc_cerimonia: 'Quinta de Exemplo, Leiria', loc_rececao: 'Quinta de Exemplo, Leiria',
+    crono_fich: [{ id: 'demoCrono', n: w('cronograma-ines-tomas.pdf', 'timeline-ines-tomas.pdf'), s: '214 KB' }],
+    c_firstlook: '15:15', c_cocktail: '17:00', c_jantar: '19:30', c_discursos: '21:00', c_bolo: '22:30', c_danca: '22:45', c_fim: '00:30',
+    c_outros: w('18h45 entrada dos noivos no salão\n23h00 lançamento do bouquet', '6:45 pm couple’s entrance\n11:00 pm bouquet toss'),
+    ct_nome: w('Marta (irmã da Inês)', 'Marta (Inês’s sister)'), ct_tel: '+351 912 345 678',
+    wp_nome: 'Sofia · Exemplo Weddings', wp_tel: '+351 913 456 789', dj_nome: 'DJ Exemplo', dj_tel: '+351 914 567 890',
+    outros_foto: '', som_cerimonia: 'sim', som_discursos: 'sim', restricoes: 'na', restricoes_txt: '', drone: 'sim', unplugged: 'sim',
+    pessoas: pes,
+    sensivel: w('Os pais do Tomás são separados: por favor não os juntem na mesma foto de grupo. O avô da Inês faleceu este ano e vamos ter uma foto dele numa mesa à entrada.', 'Tomás’s parents are divorced: please don’t put them together in group photos. Inês’s grandfather passed away this year and we’ll have his photo on a table at the entrance.'),
+    grupos: w('Noivos com os pais\nNoivos com os avós\nNoivos com os padrinhos\nAmigos da faculdade', 'Couple with parents\nCouple with grandparents\nCouple with the wedding party\nUniversity friends'),
+    insp_fich: fotos, insp_links: 'https://pinterest.com/exemplo/casamento-ines-tomas',
+    votos: 'sim', discursos: w('Padrinho e irmã da noiva', 'Best man and the bride’s sister'),
+    tradicoes: w('Bênção dos avós antes da cerimónia.', 'Grandparents’ blessing before the ceremony.'),
+    mom_outro: w('Surpresa dos amigos com um fogo de artifício no fim do jantar.', 'Friends’ surprise with fireworks after dinner.'), umamusica: 'sim',
+    referencia: 'https://vimeo.com/exemplo\nhttps://www.instagram.com/oldbootsphotoandfilm/',
+    importante: w('A cerimónia e o momento em que entramos no jantar com todos à nossa volta.', 'The ceremony and walking into dinner with everyone around us.'),
+    musica: w('«La Vie en Rose», a música da nossa primeira viagem juntos.', '“La Vie en Rose”, the song from our first trip together.'),
+    hist_noiva: w('Conhecemo-nos numa viagem de comboio de Lisboa para o Porto, em 2019. O Tomás sentou-se no meu lugar e passámos três horas a discutir quem tinha razão… e a rir. O pedido foi numa praia na Nazaré, ao pôr do sol, com um anel escondido num livro.', 'We met on a train from Lisbon to Porto in 2019. Tomás sat in my seat and we spent three hours arguing about who was right… and laughing. He proposed on a beach in Nazaré at sunset, with the ring hidden inside a book.'),
+    hist_noivo: w('Juro que o lugar era meu! Desde esse dia nunca mais deixámos de falar. O que mais gosto na Inês é a gargalhada dela, que se ouve do outro lado da sala. O pedido demorou meses a planear e ela quase descobriu tudo duas vezes.', 'I swear it was my seat! We haven’t stopped talking since that day. What I love most about Inês is her laugh, you can hear it across the room. The proposal took months to plan and she nearly found out twice.'),
+    ig_casal: '@ines.e.tomas', ig_outros: '@quintadeexemplo, @exemploweddings', ciente: true
+  };
+}
 var DEMO_ET = { fotos: ['Por começar', 'Escolha das fotos', 'Edição', 'Entregue'], v: ['Por começar', 'Músicas', 'Decupagem', 'Montagem', 'Sound FX', 'Tratamento de áudio', 'Color', 'Ajustes finais', 'Entregue'] };
 // exemplo: clicar no trilho muda a etapa (só no ecrã, não grava em lado nenhum)
 function demoPasso(tb, ev) {
@@ -799,7 +835,7 @@ function demoPasso(tb, ev) {
   var et = tb.querySelector('.et'); et.innerHTML = '<b>' + (ok ? '✓ ' : '') + E(X('e_' + t.etapa)) + '</b><span>' + (!ok && passo > 0 ? X('fase') + ' ' + passo + '/' + (t.passos - 2) : '') + '</span>';
 }
 function abrir() {
-  if (DEMO) { S = demoDados(); MODO = 'casa'; if (!L_MAO) lingua('pt'); render(); splash(false); if (IR_Q || ADM) { IR_Q = false; abrirQ(); }
+  if (DEMO) { S = demoDados(); MODO = 'casa'; if (!L_MAO) lingua('pt'); S.v = demoRespostas(); render(); splash(false); if (IR_Q || ADM) { IR_Q = false; abrirQ(); }
     apiSrv('q_cfg', []).then(function (cfg) { aplicaCfg(cfg); render(); }, function () { }); return; } // a demonstração mostra as perguntas atuais
   if (ADM) IR_Q = true;
   if (!/^q[a-f0-9]{40}$/.test(COD)) { splash(false); A.innerHTML = '<div class="ld w"><p>' + X('linkMau') + '</p></div>'; render(); return; }
