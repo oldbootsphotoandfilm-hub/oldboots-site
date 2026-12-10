@@ -152,7 +152,10 @@ function aplicar(d) {
   if (d.padrao) { // página padrão: esconde o que é de um casal (nome, data, local, validade)
     Array.prototype.forEach.call(document.querySelectorAll('.ob-sl, .ob-exp'), function (r) {
       var w = document.createTreeWalker(r, NodeFilter.SHOW_TEXT, null), n;
-      while ((n = w.nextNode())) if (/\{(casal|data|data_curta|local|validade)\}/.test(n.nodeValue)) { var el = n.parentElement && (n.parentElement.closest('.elementor-widget') || n.parentElement); if (el) el.style.display = 'none'; }
+      var l = []; while ((n = w.nextNode())) if (/\{(casal|data|data_curta|local|validade)\}/.test(n.nodeValue)) l.push(n);
+      l.forEach(function (n) { var el = n.parentElement && (n.parentElement.closest('.elementor-widget') || n.parentElement); if (!el) return;
+        if (/\{data_curta\}/.test(el.textContent)) { n.nodeValue = '( ' + (EN ? 'PRICES ' : 'PREÇOS ') + (d.ano || '') + ' )'; } // a linha «( casal · data )» da capa passa a mostrar o ano
+        else el.style.display = 'none'; });
     });
   }
   var v = { ano: String(d.ano || ''), casal: d.casal || '', data: dataLonga(d.data), data_curta: dataCurta(d.data), local: d.local || '', validade: dataLonga(d.validade),
