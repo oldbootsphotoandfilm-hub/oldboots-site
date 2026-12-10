@@ -124,11 +124,15 @@ var B = document.body;
 if (!B || B.classList.contains('elementor-editor-active') || /elementor-preview/.test(location.search)) return; // no editor do Elementor mostra as etiquetas para editar
 var EN = IDIOMA === 'en';
 var L = EN ? { carregar: 'Preparing your proposal', falta: 'This link is incomplete. Please ask us for a new one.', nao: 'We could not open this proposal. Please try again in a moment or message us on WhatsApp.', semData: 'date to be confirmed', calc: 'To be calculated', consulta: 'On request', video: 'VIDEO IN THE ONLINE VERSION OF THIS PROPOSAL',
-  reservar: 'Hi! We saw the Old Boots proposal for {casal} ({data}) and would love to book the date.', renovar: 'Hi! The Old Boots proposal for {casal} has expired. Could you send us an updated one?' }
+  reservar: 'Hi! We saw the Old Boots proposal for {casal} ({data}) and would love to book the date.', reservarP: 'Hi! We saw the Old Boots {ano} prices and would love to know more.', tituloP: 'Prices {ano}', renovar: 'Hi! The Old Boots proposal for {casal} has expired. Could you send us an updated one?' }
   : { carregar: 'A preparar a vossa proposta', falta: 'Este link está incompleto. Peça-nos um novo, por favor.', nao: 'Não conseguimos abrir esta proposta. Tente daqui a pouco ou fale connosco pelo WhatsApp.', semData: 'data a definir', calc: 'À calcular', consulta: 'Sob consulta', video: 'VÍDEO NA VERSÃO ONLINE DESTA PROPOSTA',
-  reservar: 'Olá! Vimos a proposta Old Boots para {casal} ({data}) e gostávamos de reservar a data.', renovar: 'Olá! A proposta Old Boots para {casal} expirou. Podem enviar-nos uma proposta atualizada?' };
+  reservar: 'Olá! Vimos a proposta Old Boots para {casal} ({data}) e gostávamos de reservar a data.', reservarP: 'Olá! Vimos os preços Old Boots de {ano} e gostávamos de saber mais.', tituloP: 'Preços {ano}', renovar: 'Olá! A proposta Old Boots para {casal} expirou. Podem enviar-nos uma proposta atualizada?' };
 var q = new URLSearchParams(location.search), PDF = q.get('pdf') === '1', PREVIA = PDF || q.get('pre') === '1';
 var COD = (location.hash || '').replace(/^#/, '').trim();
+// página padrão (preços de um ano, sem casal): o widget do WordPress tem data-ano="2027"
+var CX = document.querySelector('[data-ob][data-ano]'), ANO = CX ? String(CX.getAttribute('data-ano') || '') : '';
+if (!/^20\d\d$/.test(ANO)) ANO = '';
+if (ANO) { var nx = document.createElement('meta'); nx.name = 'robots'; nx.content = 'noindex, nofollow'; document.head.appendChild(nx); }
 B.classList.add('ob-on', 'ob-carregando');
 var load = document.createElement('div'); load.id = 'ob-load'; load.setAttribute('role', 'status');
 load.innerHTML = '<b>Old Boots</b><span></span>'; load.lastChild.textContent = L.carregar + '…';
@@ -145,7 +149,13 @@ function dataCurta(s) { if (!s) return L.semData.toUpperCase(); var p = s.split(
 function wa(t) { return 'https://wa.me/' + WHATSAPP + '?text=' + encodeURIComponent(t); }
 
 function aplicar(d) {
-  var v = { casal: d.casal || '', data: dataLonga(d.data), data_curta: dataCurta(d.data), local: d.local || '', validade: dataLonga(d.validade),
+  if (d.padrao) { // página padrão: esconde o que é de um casal (nome, data, local, validade)
+    Array.prototype.forEach.call(document.querySelectorAll('.ob-sl, .ob-exp'), function (r) {
+      var w = document.createTreeWalker(r, NodeFilter.SHOW_TEXT, null), n;
+      while ((n = w.nextNode())) if (/\{(casal|data|data_curta|local|validade)\}/.test(n.nodeValue)) { var el = n.parentElement && (n.parentElement.closest('.elementor-widget') || n.parentElement); if (el) el.style.display = 'none'; }
+    });
+  }
+  var v = { ano: String(d.ano || ''), casal: d.casal || '', data: dataLonga(d.data), data_curta: dataCurta(d.data), local: d.local || '', validade: dataLonga(d.validade),
     deslocacao: d.deslocacao === '' || d.deslocacao == null ? L.calc : dinheiro(d.deslocacao) };
   ['fotos_meio', 'fotos_completo', 'filme_meio', 'filme_completo', 'ff_meio', 'ff_completo', 'seg_fot', 'seg_vid', 'cer', 'hora', 'drone'].forEach(function (k) {
     var p = (d.precos || {})[k]; v[k] = dinheiro(p); v[k + '_iva'] = p === '' || p == null ? L.consulta : dinheiro(p * 1.23);
@@ -187,7 +197,7 @@ function aplicar(d) {
     i.title = EN ? 'Video: how it works' : 'Vídeo: como funciona o processo'; i.allow = 'fullscreen; picture-in-picture'; i.allowFullscreen = true; i.loading = 'lazy';
     f.textContent = ''; f.appendChild(i);
   });
-  var t1 = wa(L.reservar.replace('{casal}', v.casal).replace('{data}', v.data)), t2 = wa(L.renovar.replace('{casal}', v.casal));
+  var t1 = wa(d.padrao ? L.reservarP.replace('{ano}', v.ano) : L.reservar.replace('{casal}', v.casal).replace('{data}', v.data)), t2 = wa(L.renovar.replace('{casal}', v.casal));
   Array.prototype.forEach.call(document.querySelectorAll('.ob-wa a'), function (a) { a.href = t1; a.target = '_blank'; a.rel = 'noopener'; });
   Array.prototype.forEach.call(document.querySelectorAll('.ob-wa2 a'), function (a) { a.href = t2; a.target = '_blank'; a.rel = 'noopener'; });
   // páginas antigas: troca a foto final pelo enquadramento do PDF
@@ -196,7 +206,7 @@ function aplicar(d) {
     if (/ob-final\.jpg/.test(u + ds)) { var n = 'https://oldbootsphotoandfilm-hub.github.io/oldboots-site/imagens/ob-final-2.jpg'; im.removeAttribute('srcset'); im.removeAttribute('data-srcset'); im.removeAttribute('sizes'); if (ds) im.setAttribute('data-src', n); im.setAttribute('src', n); }
   });
   if (d.expirada) B.classList.add('ob-expirada');
-  document.title = (EN ? 'Proposal · ' : 'Proposta · ') + v.casal + ' · Old Boots';
+  document.title = d.padrao ? L.tituloP.replace('{ano}', v.ano) + ' · Old Boots' : (EN ? 'Proposal · ' : 'Proposta · ') + v.casal + ' · Old Boots';
 }
 
 // títulos: encolhem até caberem dentro das margens da página
@@ -242,9 +252,9 @@ function gerarPDF() {
     }).catch(function (e) { avisar({ erro: String(e && e.message || e) }); });
 }
 
-if (!/^[A-Za-z0-9]{20,40}$/.test(COD)) { msg(L.falta); return; }
+if (!ANO && !/^[A-Za-z0-9]{20,40}$/.test(COD)) { msg(L.falta); return; }
 var ctrl = new AbortController(), tempo = setTimeout(function () { ctrl.abort(); }, 25000);
-fetch(ENDPOINT, { method: 'POST', body: JSON.stringify({ fn: 'ver', a: [COD, PREVIA] }), signal: ctrl.signal, credentials: 'omit' })
+fetch(ENDPOINT, { method: 'POST', body: JSON.stringify(ANO ? { fn: 'padrao', a: [ANO, IDIOMA] } : { fn: 'ver', a: [COD, PREVIA] }), signal: ctrl.signal, credentials: 'omit' })
   .then(function (r) { return r.json(); })
   .then(function (j) {
     clearTimeout(tempo);
