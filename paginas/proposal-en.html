@@ -33,6 +33,8 @@ body:has(.ob-sl),body.ob-on{background:var(--ob-dk)!important;margin:0}
 .ob-cr{background:var(--ob-cr)!important;color:var(--ob-dk)}
 .ob-exp{display:none!important;background:var(--ob-cr)!important;color:var(--ob-dk);border-bottom:1px dashed #8a5a34}
 body.ob-expirada .ob-exp{display:block!important}
+body .ob-sl,body .ob-exp{transition:opacity .45s ease}
+body.ob-troca .ob-sl,body.ob-troca .ob-exp{opacity:0}
 .ob-a{opacity:0;transform:translateY(12px);transition:opacity 1.6s cubic-bezier(.22,.61,.36,1),transform 1.6s cubic-bezier(.22,.61,.36,1)}
 .ob-a.ob-in{opacity:1;transform:none}
 .ob-anos{position:fixed;top:max(12px,env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);z-index:9999;display:flex;align-items:center;gap:4px;padding:5px 6px 5px 14px;background:rgba(43,42,7,.88);border:1px solid rgba(255,244,207,.35);border-radius:99px;font:500 11px/1 Montserrat,Arial,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#fff4cf;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);animation:obanos .6s ease both}
@@ -183,13 +185,33 @@ function centrarCapa() { // capa: título e subtítulo centrados (como no PDF)
   Array.prototype.forEach.call(c.querySelectorAll('.ob-T.ob-l'), function (e) { e.classList.remove('ob-l'); e.classList.add('ob-c'); });
   Array.prototype.forEach.call(c.querySelectorAll('.ob-S.ob-over'), function (e) { e.classList.remove('ob-px'); e.classList.add('ob-c'); });
 }
+// troca de ano sem recarregar: volta às folhas originais (guardadas antes de preencher) e preenche com o outro ano
+var ORIGINAIS = null, CACHE = {};
+function guardarOriginais() { if (!ORIGINAIS) ORIGINAIS = Array.prototype.map.call(document.querySelectorAll('.ob-sl, .ob-exp'), function (s) { return s.cloneNode(true); }); }
+function dadosAno(a) {
+  if (CACHE[a]) return Promise.resolve(CACHE[a]);
+  return fetch(ENDPOINT, { method: 'POST', body: JSON.stringify({ fn: 'padrao', a: [a, IDIOMA, PARC] }), credentials: 'omit' }).then(function (r) { return r.json(); })
+    .then(function (j) { if (!j || !j.ok) throw new Error('erro'); CACHE[a] = j.r; return j.r; });
+}
+function trocarAno(a) {
+  B.classList.add('ob-troca');
+  var espera = new Promise(function (ok) { setTimeout(ok, 450); }); // deixa a página desvanecer antes de trocar
+  Promise.all([dadosAno(a), espera]).then(function (x) {
+    var d = x[0], atuais = document.querySelectorAll('.ob-sl, .ob-exp');
+    Array.prototype.forEach.call(atuais, function (s, i) { if (ORIGINAIS[i]) s.parentNode.replaceChild(ORIGINAIS[i].cloneNode(true), s); });
+    ANO = a; try { history.replaceState(null, '', '#' + a); } catch (e) { }
+    var old = document.getElementById('ob-anos'); if (old) old.parentNode.removeChild(old);
+    aplicar(d);
+    return pronto().then(function () { anos(d); animar(); B.classList.remove('ob-troca'); });
+  }).catch(function () { B.classList.remove('ob-troca'); });
+}
 function anos(d) { // botões «Casamento em 2027 | 2028» (só na página do parceiro)
   if (!d.padrao || !d.parceiro || document.getElementById('ob-anos')) return;
   var b = document.createElement('div'); b.id = 'ob-anos'; b.className = 'ob-anos'; b.setAttribute('role', 'group'); b.setAttribute('aria-label', EN ? 'Wedding year' : 'Ano do casamento');
   var s = document.createElement('span'); s.textContent = EN ? 'Wedding in' : 'Casamento em'; b.appendChild(s);
   [+ANO_BASE, +ANO_BASE + 1].forEach(function (a) {
     var x = document.createElement('button'); x.type = 'button'; x.textContent = a; var on = String(a) === String(d.ano); x.setAttribute('aria-pressed', on); if (on) x.className = 'on';
-    x.onclick = function () { if (on) return; location.hash = String(a); location.reload(); };
+    x.onclick = function () { if (!on) trocarAno(String(a)); };
     b.appendChild(x);
   });
   document.body.appendChild(b);
@@ -338,9 +360,11 @@ fetch(ENDPOINT, { method: 'POST', body: JSON.stringify(ANO ? { fn: 'padrao', a: 
   .then(function (j) {
     clearTimeout(tempo);
     if (!j || !j.ok) throw new Error((j && j.e) || 'erro');
+    if (ANO && PARC) { guardarOriginais(); CACHE[ANO] = j.r; }
     aplicar(j.r);
     return pronto().then(function () {
       B.classList.remove('ob-carregando'); if (load.parentNode) load.parentNode.removeChild(load); anos(j.r); animar();
+      if (ANO && PARC) [+ANO_BASE, +ANO_BASE + 1].forEach(function (a) { dadosAno(String(a)).catch(function () { }); }); // o outro ano fica pronto para trocar na hora
       if (PDF) gerarPDF();
     });
   })
