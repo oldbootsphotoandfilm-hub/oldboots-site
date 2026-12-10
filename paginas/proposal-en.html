@@ -33,11 +33,9 @@ body:has(.ob-sl),body.ob-on{background:var(--ob-dk)!important;margin:0}
 .ob-cr{background:var(--ob-cr)!important;color:var(--ob-dk)}
 .ob-exp{display:none!important;background:var(--ob-cr)!important;color:var(--ob-dk);border-bottom:1px dashed #8a5a34}
 body.ob-expirada .ob-exp{display:block!important}
-body .ob-sl,body .ob-exp{transition:opacity .45s ease}
-body.ob-troca .ob-sl,body.ob-troca .ob-exp{opacity:0}
 .ob-a{opacity:0;transform:translateY(12px);transition:opacity 1.6s cubic-bezier(.22,.61,.36,1),transform 1.6s cubic-bezier(.22,.61,.36,1)}
 .ob-a.ob-in{opacity:1;transform:none}
-.ob-anos{position:relative;display:flex;width:max-content;max-width:calc(100vw - 32px);margin:14px auto 12px;align-items:center;gap:4px;padding:5px 6px 5px 14px;white-space:nowrap;background:rgba(43,42,7,.88);border:1px solid rgba(255,244,207,.35);border-radius:99px;font:500 11px/1 Montserrat,Arial,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#fff4cf;animation:obanos .6s ease both}
+.ob-anos{position:relative;display:flex;width:max-content;max-width:calc(100vw - 32px);margin:14px auto 12px;align-items:center;gap:4px;padding:5px 6px 5px 14px;white-space:nowrap;background:rgba(43,42,7,.88);border:1px solid rgba(255,244,207,.35);border-radius:99px;font:500 11px/1 Montserrat,Arial,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#fff4cf}
 .ob-anos span{margin-right:6px;opacity:.8}
 .ob-anos button{all:unset;cursor:pointer;padding:7px 12px;border-radius:99px;font:inherit;letter-spacing:.12em}
 .ob-anos button.on{background:#fff4cf;color:#2b2a07}
@@ -195,7 +193,7 @@ function dadosAno(a) {
 }
 function trocarAno(a) {
   B.classList.add('ob-troca');
-  var espera = new Promise(function (ok) { setTimeout(ok, 450); }); // deixa a página desvanecer antes de trocar
+  var espera = new Promise(function (ok) { setTimeout(ok, 0); }); // deixa a página desvanecer antes de trocar
   Promise.all([dadosAno(a), espera]).then(function (x) {
     var d = x[0], atuais = document.querySelectorAll('.ob-sl, .ob-exp');
     Array.prototype.forEach.call(atuais, function (s, i) { if (ORIGINAIS[i]) s.parentNode.replaceChild(ORIGINAIS[i].cloneNode(true), s); });
@@ -217,7 +215,7 @@ function anos(d) { // botões «Casamento em 2027 | 2028» (só na página do pa
   var p1 = document.querySelector('.ob-sl'); if (p1) p1.parentNode.insertBefore(b, p1); else document.body.appendChild(b); // fica no topo, antes da capa (não acompanha o scroll)
 }
 // animações como no site: cada bloco aparece a subir suavemente quando entra no ecrã (não no PDF)
-function animar() {
+function animar() { return; // animações desligadas a pedido do Gabriel
   if (PDF || !('IntersectionObserver' in window) || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
   var io = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('ob-in'); io.unobserve(e.target); } }); }, { rootMargin: '0px 0px -8% 0px' });
   Array.prototype.forEach.call(document.querySelectorAll('.ob-sl'), function (sec) {
