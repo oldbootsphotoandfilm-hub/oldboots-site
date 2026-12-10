@@ -154,7 +154,8 @@ function aplicar(d) {
       var w = document.createTreeWalker(r, NodeFilter.SHOW_TEXT, null), n;
       var l = []; while ((n = w.nextNode())) if (/\{(casal|data|data_curta|local|validade)\}/.test(n.nodeValue)) l.push(n);
       l.forEach(function (n) { var el = n.parentElement && (n.parentElement.closest('.elementor-widget') || n.parentElement); if (!el) return;
-        if (/\{data_curta\}/.test(el.textContent)) { n.nodeValue = '( ' + (EN ? 'PRICES ' : 'PREÇOS ') + (d.ano || '') + ' )'; } // a linha «( casal · data )» da capa passa a mostrar o ano
+        if (el.getAttribute('data-ob-ano')) n.nodeValue = '';
+        else if (/\{data_curta\}/.test(el.textContent)) { el.setAttribute('data-ob-ano', '1'); n.nodeValue = '( ' + (EN ? 'PRICES ' : 'PREÇOS ') + (d.ano || '') + ' )'; } // a linha «( casal · data )» da capa passa a mostrar o ano
         else el.style.display = 'none'; });
     });
   }
