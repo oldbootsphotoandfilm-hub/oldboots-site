@@ -34,10 +34,10 @@ body:has(.ob-sl),body.ob-on{background:var(--ob-dk)!important;margin:0}
 .ob-exp{display:none!important;background:var(--ob-cr)!important;color:var(--ob-dk);border-bottom:1px dashed #8a5a34}
 body.ob-expirada .ob-exp{display:block!important}
 .ob-riscado{opacity:.55;font-size:.86em;text-decoration-thickness:1px}
-.ob-parc{text-align:center;margin:18px auto 0;color:inherit;font-family:Montserrat,Arial,sans-serif}
+.ob-parc{text-align:center;margin:6px auto 0;color:inherit;font-family:Montserrat,Arial,sans-serif}
 .ob-parc-x{display:block;font:300 18px/1 Montserrat,Arial,sans-serif;opacity:.7;margin-bottom:6px}
 .ob-parc-lg{display:inline-flex;flex-direction:column;align-items:center}
-.ob-parc-lg img{height:46px;width:auto;display:block}
+.ob-parc-lg img{height:40px;width:auto;display:block}
 .ob-parc-w{font-size:8px;letter-spacing:.55em;margin:4px 0 0 .55em;color:#c9a15a}
 .ob-parc-c{display:block;margin-top:10px;font-size:10px;letter-spacing:.18em;text-transform:uppercase;opacity:.85}
 /* papel amarrotado: faixas e cartões */
@@ -165,10 +165,16 @@ function selo(pc) {
   var c = document.createElement('span'); c.className = 'ob-parc-c'; c.textContent = L.cond.replace('{parceiro}', pc.nome).replace('{d}', pc.desconto);
   var x = document.createElement('span'); x.className = 'ob-parc-x'; x.textContent = '×';
   var lg = document.createElement('span'); lg.className = 'ob-parc-lg'; lg.appendChild(im); lg.appendChild(w);
-  b.appendChild(x); b.appendChild(lg); b.appendChild(c);
+  b.appendChild(lg); // só o logótipo (sem «×» nem texto)
   cap.parentNode.insertBefore(b, cap.nextSibling);
 }
+function centrarCapa() { // capa: título e subtítulo centrados (como no PDF)
+  var c = document.querySelector('.ob-sl'); if (!c) return;
+  Array.prototype.forEach.call(c.querySelectorAll('.ob-T.ob-l'), function (e) { e.classList.remove('ob-l'); e.classList.add('ob-c'); });
+  Array.prototype.forEach.call(c.querySelectorAll('.ob-S.ob-over'), function (e) { e.classList.remove('ob-px'); e.classList.add('ob-c'); });
+}
 function aplicar(d) {
+  centrarCapa();
   (function () { // marca a linha da capa «( casal · data )» (é aí que entra o selo do parceiro)
     var w = document.querySelector('.ob-sl') && document.createTreeWalker(document.querySelector('.ob-sl'), NodeFilter.SHOW_TEXT, null), n;
     while (w && (n = w.nextNode())) if (n.nodeValue.indexOf('{data_curta}') >= 0) { var el = n.parentElement && (n.parentElement.closest('.elementor-widget') || n.parentElement); if (el) el.setAttribute('data-ob-capa', '1'); break; }
@@ -179,6 +185,7 @@ function aplicar(d) {
       var l = []; while ((n = w.nextNode())) if (/\{(casal|data|data_curta|local|validade)\}/.test(n.nodeValue)) l.push(n);
       l.forEach(function (n) { var el = n.parentElement && (n.parentElement.closest('.elementor-widget') || n.parentElement); if (!el) return;
         if (el.getAttribute('data-ob-ano')) n.nodeValue = '';
+        else if (/\{data_curta\}/.test(el.textContent) && d.parceiro) { el.setAttribute('data-ob-ano', '1'); el.setAttribute('data-ob-capa', '1'); el.style.visibility = 'hidden'; el.style.height = '0'; el.style.overflow = 'hidden'; n.nodeValue = ''; }
         else if (/\{data_curta\}/.test(el.textContent)) { el.setAttribute('data-ob-ano', '1'); n.nodeValue = '( ' + (d.parceiro ? String(d.parceiro.nome).toUpperCase() + ' · ' : (EN ? 'PRICES ' : 'PREÇOS ')) + (d.ano || '') + ' )'; } // a linha «( casal · data )» da capa passa a mostrar o ano
         else el.style.display = 'none'; });
     });
