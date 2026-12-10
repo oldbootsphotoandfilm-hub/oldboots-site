@@ -207,13 +207,14 @@ function doHash() {
   if (ja) { novo(ja); toast('Já existe a proposta ' + ja.id + ' para este pedido: aberta para editar.'); return; }
   novo();
   F.casal = String(o.casal || '').slice(0, 120); F.data = /^\d{4}-\d{2}-\d{2}$/.test(o.data || '') ? o.data : ''; F.local = String(o.local || '').slice(0, 160); F.tel = String(o.tel || '').slice(0, 40); F.orc = orc; if (o.idioma === 'en' || o.idioma === 'pt') F.idioma = o.idioma; // língua do cliente escolhida nos Bastidores (pode mudar-se aqui)
+  if (o.parceiro && (D.parceiros || []).some(function (x) { return x.id === o.parceiro; })) F.parceiro = o.parceiro; // pedido que veio de um parceiro (ex.: Glit Wedding)
   render(); if (F.casal) toast('Dados do pedido ' + (orc || '') + ' preenchidos.');
 }
 
 /* ---------- formulário ---------- */
 function novo(p) {
   var ano = p ? (p.ano || anoPadrao()) : anoPadrao(), base = D.precos[ano] || {};
-  EDT = false; F = p ? JSON.parse(JSON.stringify(p)) : { id: '', orc: '', mais: [], casal: '', data: '', local: '', tel: '', idioma: 'pt', ano: ano, iva: true, precos: {}, extras: ['seg_fot', 'seg_vid', 'cer', 'hora'], deslocacao: '', video: '', validade: mais30() };
+  EDT = false; F = p ? JSON.parse(JSON.stringify(p)) : { id: '', orc: '', mais: [], casal: '', data: '', local: '', tel: '', idioma: 'pt', ano: ano, iva: true, precos: {}, extras: ['seg_fot', 'seg_vid', 'cer', 'hora'], deslocacao: '', video: '', validade: mais30(), parceiro: '' };
   if (!p) { ITENS.concat(EXTRAS).forEach(function (it) { F.precos[it[0]] = base[it[0]] === undefined ? '' : base[it[0]]; }); }
   F.mais = (F.extras || []).filter(function (x) { return x && typeof x === 'object'; }).map(function (x) { return { n: x.n, p: x.p }; });
   F.extras = (F.extras || []).filter(function (x) { return typeof x === 'string'; });
@@ -221,7 +222,7 @@ function novo(p) {
 }
 function lerForm() {
   ['casal', 'data', 'local', 'tel', 'video', 'validade', 'deslocacao'].forEach(function (k) { var i = $('#f_' + k); if (i) F[k] = i.value.trim(); });
-  F.iva = $('#f_iva').checked;
+  F.iva = $('#f_iva').checked; var fp = $('#f_parceiro'); if (fp) F.parceiro = fp.value;
   $$('[data-p]').forEach(function (i) { F.precos[i.dataset.p] = i.value.trim() === '' ? '' : +i.value.replace(',', '.'); });
   F.extras = $$('[data-x]').filter(function (i) { return i.checked; }).map(function (i) { return i.dataset.x; });
   F.mais = $$('[data-xn]').map(function (i) { var pr = $('[data-xp="' + i.dataset.xn + '"]'), v = pr ? pr.value.trim().replace(',', '.') : ''; return { n: i.value.trim(), p: v === '' ? '' : +v }; });
@@ -236,7 +237,9 @@ function vNova() {
     '<hr class="st"><div style="display:flex;flex-wrap:wrap;gap:22px 40px;margin-top:22px;align-items:flex-end">' +
     '<div class="fd"><span>Idioma da proposta</span><div class="sg" role="group" aria-label="Idioma"><button type="button" data-a="lang" data-v="pt" class="' + (F.idioma === 'pt' ? 'on' : '') + '" aria-pressed="' + (F.idioma === 'pt') + '">Português</button><button type="button" data-a="lang" data-v="en" class="' + (F.idioma === 'en' ? 'on' : '') + '" aria-pressed="' + (F.idioma === 'en') + '">English</button></div></div>' +
     '<div class="fd"><span>Tabela de preços</span><div style="display:flex;gap:18px;align-items:center;flex-wrap:wrap"><div class="sg" role="group" aria-label="Ano dos preços">' + anos().map(function (a) { return '<button type="button" data-a="ano" data-v="' + a + '" class="' + (+F.ano === a ? 'on' : '') + '" aria-pressed="' + (+F.ano === a) + '">' + a + '</button>'; }).join('') + '</div><button type="button" class="bt" data-a="edtab" style="font-size:11px" aria-expanded="' + EDT + '">' + (EDT ? 'Fechar tabela' : 'Editar tabela de ' + E(F.ano)) + '</button></div></div>' +
-    '<label class="ck"><input type="checkbox" id="f_iva"' + (F.iva ? ' checked' : '') + '>Mostrar também o total com IVA (23%)</label></div>' +
+    '<label class="ck"><input type="checkbox" id="f_iva"' + (F.iva ? ' checked' : '') + '>Mostrar também o total com IVA (23%)</label>' +
+    ((D.parceiros || []).length ? '<label class="fd"><span>Parceiro</span><select class="in" id="f_parceiro"><option value="">Sem parceiro</option>' + D.parceiros.map(function (x) { return '<option value="' + E(x.id) + '"' + (F.parceiro === x.id ? ' selected' : '') + '>' + E(x.nome) + ' · −' + E(x.desconto) + '% nos pacotes</option>'; }).join('') + '</select></label>' : '') + '</div>' +
+    (F.parceiro ? '<p style="font-size:13px;color:var(--mt);margin:10px 0 0">Na página do casal, os pacotes aparecem com o desconto do parceiro (preço normal riscado ao lado). Os extras e a deslocação não têm desconto.</p>' : '') +
     (EDT ? painelTabela() : '') +
     '<hr class="st"><div style="display:flex;justify-content:space-between;align-items:baseline;margin-top:22px;gap:12px;flex-wrap:wrap"><p class="lb">Preços desta proposta (sem IVA)</p><button type="button" class="bt" data-a="repor" style="font-size:11px">Repor tabela ' + E(F.ano) + '</button></div>' +
     '<div style="margin-top:8px">' + ITENS.map(function (i) { return linhaP(i[0], i[1], i[2]); }).join('') + '</div>' +

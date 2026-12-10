@@ -894,7 +894,7 @@ var openO = function (o) { return ['Novo pedido', 'Orçamento enviado', 'Em nego
 var RECX = [];
 var todosCli = function () { return D.cli.concat(D.arq || []); };
 var cli = function (id) { return todosCli().find(function (c) { return c.id === id; }) || {}; };
-var SEL = { cat: ['Casamento', 'Ensaio', 'Evento'], sub: { Ensaio: ['Noivado', 'Pré-casamento', 'Gestante', 'Família', 'Casal', 'Retrato', 'Outro'], Evento: ['Batizado', 'Aniversário', 'Pedido de casamento', 'Corporativo', 'Outro'] }, origem: ['Instagram', 'Indicação', 'TikTok', 'Google', 'Site', 'Outro'], serv: ['Foto', 'Vídeo', 'Foto + Vídeo'], orc: ['Novo pedido', 'Orçamento enviado', 'Em negociação', 'Perdido'], cs: ['Fechado', 'Concluído', 'Cancelado'], fp: ['À vista', 'Parcelado', 'Entrada + parcelas'], sn: ['Não', 'Sim'], cp: ['Não enviado', 'Enviado'], tp: ['Depósito', 'Parcela', 'Pagamento total', 'Extras', 'Outro'], mt: ['MB Way', 'Transferência', 'Dinheiro', 'Cartão', 'Outro'] };
+var SEL = { cat: ['Casamento', 'Ensaio', 'Evento'], sub: { Ensaio: ['Noivado', 'Pré-casamento', 'Gestante', 'Família', 'Casal', 'Retrato', 'Outro'], Evento: ['Batizado', 'Aniversário', 'Pedido de casamento', 'Corporativo', 'Outro'] }, origem: ['Instagram', 'Indicação', 'Glit Wedding', 'TikTok', 'Google', 'Site', 'Outro'], serv: ['Foto', 'Vídeo', 'Foto + Vídeo'], orc: ['Novo pedido', 'Orçamento enviado', 'Em negociação', 'Perdido'], cs: ['Fechado', 'Concluído', 'Cancelado'], fp: ['À vista', 'Parcelado', 'Entrada + parcelas'], sn: ['Não', 'Sim'], cp: ['Não enviado', 'Enviado'], tp: ['Depósito', 'Parcela', 'Pagamento total', 'Extras', 'Outro'], mt: ['MB Way', 'Transferência', 'Dinheiro', 'Cartão', 'Outro'] };
 var av = function (s) { return String(s || '').replace('⚠', '').trim(); };
 var hasF = function (p) { return 'fatura_emitida' in p; };
 var semFat = function (l) { return (l || D.pag).filter(function (p) { return hasF(p) && p.fatura_emitida !== 'Sim'; }).sort(function (a, b) { return String(a.data) < String(b.data) ? -1 : 1; }); };
@@ -1055,7 +1055,7 @@ function run(p, msg, after) {
     if (r && r.existe) return r;
     // o servidor devolve só as folhas que podem ter mudado (allp); versões antigas devolviam tudo (all)
     return (r && r.all ? Promise.resolve(r.all) : r && r.allp ? Promise.resolve(Object.assign({}, D, r.allp)) : r && r.parcial ? Promise.resolve(Object.assign({}, D, r.parcial)) : rpc('api_all')).then(function (all) {
-      if (!all.papel) { all.ses = D.ses; all.papel = D.papel; all.ped = D.ped; all.pedP = D.pedP; all.pos = D.pos; all.eq = D.eq; all.desp = D.desp; all.q = D.q; all.casalFora = D.casalFora; all.lemb = D.lemb; all.quota = D.quota; }
+      if (!all.papel) { all.ses = D.ses; all.papel = D.papel; all.ped = D.ped; all.pedP = D.pedP; all.pos = D.pos; all.eq = D.eq; all.desp = D.desp; all.bon = D.bon; all.q = D.q; all.casalFora = D.casalFora; all.lemb = D.lemb; all.quota = D.quota; }
       if (!('om' in all) && D.om) all.om = D.om;
       var sigA = resSigs(); D = all; ultimaCarga = Date.now(); guardaCopia(); resAuto(sigA); var mesmoSitio = (view + '|' + fid) === onde && !$('#ov').classList.contains('on');
       render();
@@ -1758,7 +1758,7 @@ var ICN = { reu: '<rect x="3" y="7" width="12" height="10" rx="2"/><path d="M15 
   orc: '<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h6"/>', cli: '<circle cx="9" cy="8" r="3.2"/><path d="M3.5 20c.6-3.4 3-5.4 5.5-5.4s4.9 2 5.5 5.4"/><circle cx="17" cy="9" r="2.6"/><path d="M15.6 14.2c2.5.2 4.3 2.1 4.9 5"/>',
   ag: '<rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/>', pos: '<rect x="3.5" y="4" width="5" height="16" rx="1.2"/><rect x="10" y="4" width="5" height="11" rx="1.2"/><rect x="16.5" y="4" width="4" height="7" rx="1.2"/>',
   equip: '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>', fres: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>', frec: '<circle cx="12" cy="12" r="8.5"/><path d="M15 8.6a4 4 0 1 0 0 6.8M7.5 11h6M7.5 13.4h6"/>',
-  ffat: '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>', fdesp: '<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M16 15h2"/>', ses: '<rect x="4" y="9" width="16" height="11" rx="1.5"/><path d="M3 9h18M12 9v11M12 9c-1.5-3.5-5.5-4.5-5.5-2S10 9 12 9zM12 9c1.5-3.5 5.5-4.5 5.5-2S14 9 12 9z"/>', omh: '<circle cx="12" cy="12" r="4"/><path d="M12 3v1.5M12 19.5V21M3 12h1.5M19.5 12H21M5.6 5.6l1 1M17.4 17.4l1 1M5.6 18.4l1-1M17.4 6.6l1-1"/>', omt: '<rect x="3" y="6.5" width="18" height="13" rx="3"/><path d="M8.5 6.5V5a1 1 0 0 1 1-1h5a1 1 0 0 1 1 1v1.5"/>', omr: '<path d="M20 11a8 8 0 0 0-14.3-4.9L4 8"/><path d="M4 3v5h5M4 13a8 8 0 0 0 14.3 4.9L20 16"/><path d="M20 21v-5h-5"/>', omc: '<circle cx="12" cy="8.5" r="3.5"/><path d="M5 20c0-3.9 3.1-7 7-7s7 3.1 7 7"/>', omf: '<path d="M5 20V11M12 20V5M19 20v-6"/>', mais: '<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>' };
+  ffat: '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>', fdesp: '<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M16 15h2"/>', fparc: '<path d="M8 12l3 3 5-6"/><circle cx="12" cy="12" r="9"/>', ses: '<rect x="4" y="9" width="16" height="11" rx="1.5"/><path d="M3 9h18M12 9v11M12 9c-1.5-3.5-5.5-4.5-5.5-2S10 9 12 9zM12 9c1.5-3.5 5.5-4.5 5.5-2S14 9 12 9z"/>', omh: '<circle cx="12" cy="12" r="4"/><path d="M12 3v1.5M12 19.5V21M3 12h1.5M19.5 12H21M5.6 5.6l1 1M17.4 17.4l1 1M5.6 18.4l1-1M17.4 6.6l1-1"/>', omt: '<rect x="3" y="6.5" width="18" height="13" rx="3"/><path d="M8.5 6.5V5a1 1 0 0 1 1-1h5a1 1 0 0 1 1 1v1.5"/>', omr: '<path d="M20 11a8 8 0 0 0-14.3-4.9L4 8"/><path d="M4 3v5h5M4 13a8 8 0 0 0 14.3 4.9L20 16"/><path d="M20 21v-5h-5"/>', omc: '<circle cx="12" cy="8.5" r="3.5"/><path d="M5 20c0-3.9 3.1-7 7-7s7 3.1 7 7"/>', omf: '<path d="M5 20V11M12 20V5M19 20v-6"/>', mais: '<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>' };
 /* ---------- Reunião: página de exemplo, roteiro em popup, mensagens do telemóvel e agenda ---------- */
 var REU = null, REUCARR = false, REUW = null, REUT = 0, REUDESDE = 0;
 var REU_DEMO = 'https://oldbootsphotoandfilm.com/pagina-do-casal/#demo';
@@ -1918,7 +1918,7 @@ function reuMsgWa(x) {
   var d = x.data ? dt(x.data) : null, quando = d ? REU_DIAS[d.getDay()] + ', ' + d.getDate() + ' de ' + d.toLocaleDateString('pt-PT', { month: 'long' }) + (x.hora ? ' às ' + x.hora : '') : '';
   return 'Olá, ' + x.casal + '! Confirmo a nossa reunião ' + (quando ? 'na ' + quando.replace(/^(domingo|sábado)/, 'no $1') : '') + '.\nO link da videochamada (Google Meet) é este: ' + x.link + '\nAté lá! Gabriel · Old Boots';
 }
-var NAVS = { bast: [['hoje', 'Hoje'], ['orc', 'Orçamentos'], ['cli', 'Clientes'], ['ag', 'Agenda'], ['ses', 'Sessões'], ['reu', 'Reunião']], prod: [['pos', 'Pós-produção'], ['equip', 'Equipamento']], fin: [['fres', 'Resumo'], ['frec', 'Recebimentos'], ['ffat', 'Faturas'], ['fdesp', 'Despesas']], om: [['omh', 'Hoje'], ['omt', 'Trabalhos'], ['omr', 'Recorrentes'], ['omc', 'Clientes'], ['omf', 'Finanças']] };
+var NAVS = { bast: [['hoje', 'Hoje'], ['orc', 'Orçamentos'], ['cli', 'Clientes'], ['ag', 'Agenda'], ['ses', 'Sessões'], ['reu', 'Reunião']], prod: [['pos', 'Pós-produção'], ['equip', 'Equipamento']], fin: [['fres', 'Resumo'], ['frec', 'Recebimentos'], ['ffat', 'Faturas'], ['fdesp', 'Despesas'], ['fparc', 'Parcerias']], om: [['omh', 'Hoje'], ['omt', 'Trabalhos'], ['omr', 'Recorrentes'], ['omc', 'Clientes'], ['omf', 'Finanças']] };
 var APPS = [['bast', 'Bastidores', 'Clientes, orçamentos e agenda'], ['prod', 'Produção', 'Pós-produção e equipamento'], ['fin', 'Finanças', 'Recebimentos, faturas e contabilista'], ['prop', 'Propostas', 'Gerador de propostas'], ['om', 'Old Media', 'Clientes empresariais e conteúdos']];
 var VIEW0 = { om: 'omh', bast: 'hoje', prod: 'pos', fin: 'fres', prop: 'prop', eq: 'equipa' };
 var parteG = function (p) { var r = p.recebido_por; if (r === 'Gabriel') return 1; if (r === 'Ylana') return 0; if (r === 'Ambos') { var x = p.parte_do_gabriel; return x === '' || x == null || !isFinite(+x) ? .5 : Math.max(0, Math.min(100, +x)) / 100; } return null; };
@@ -2490,6 +2490,23 @@ function vDesp() {
     '<hr class="st"><p class="lb gl">Ativas · ' + fil.length + '</p>' + (fil.map(linha).join('') || '<p class="em">Ainda sem despesas. Comece pelas fixas: software, telefone, seguros…</p>') +
     (can.length && PES === 'emp' ? '<hr class="st"><p class="lb gl">Canceladas · ' + can.length + '</p>' + can.map(linha).join('') : '') + '</div>';
 }
+/* ---------- Finanças: parcerias (wedding planners) — bonificação ao parceiro ---------- */
+// base = pacote já com o desconto (valor final sem extras e sem deslocação); bonificação = % do parceiro sobre a base
+function bonDe(c) { var pc = PARC[c.origem]; if (!pc) return null; var base = Math.max(0, (+c.valor_final || 0) - extTot(c.id) - (+c.deslocacao || 0)); return { base: Math.round(base * 100) / 100, pct: pc.bon, valor: Math.round(base * pc.bon) / 100 }; }
+function vParc() {
+  var l = todosCli().filter(function (c) { return PARC[c.origem] && c.status !== 'Cancelado' && c.status !== 'Perdido'; }).sort(function (a, b) { return String(a.data_do_evento || '') < String(b.data_do_evento || '') ? -1 : 1; });
+  var reg = function (id) { return (D.bon || []).find(function (b) { return String(b.id_cliente) === id; }) || {}; };
+  var paga = function (c) { return !!reg(c.id).paga_em; };
+  var tot = sum(l, function (c) { return bonDe(c).valor; }), pago = sum(l.filter(paga), function (c) { return +reg(c.id).valor || bonDe(c).valor; });
+  var linha = function (c) { var b = bonDe(c), r = reg(c.id), ok = !!r.paga_em;
+    return '<div class="rw r2"><div><b><button class="lnk" data-a="fichaP" data-id="' + E(c.id) + '">' + E(c.nome_do_casal) + '</button></b>' + tg(ok ? 'Paga' : 'Por pagar') + '<small>' + [E(c.origem), c.data_do_evento ? fdc(c.data_do_evento) : '', 'pacote ' + eur(b.base) + ' × ' + b.pct + ' %', ok ? 'paga a ' + fd(r.paga_em) + (r.registado_por ? ' · ' + E(r.registado_por) : '') : ''].filter(Boolean).join(' · ') + '</small></div>' +
+      '<div class="rt"><span class="num s">' + eur(ok ? (+r.valor || b.valor) : b.valor) + '</span>' + (dono() ? (ok ? '<button class="bt sm" data-a="bonX" data-id="' + E(c.id) + '">Desfazer</button>' : '<button class="bt sm" data-a="bonP" data-id="' + E(c.id) + '">Marcar paga</button>') : '') + '</div></div>'; };
+  return '<div class="w1"><div class="pt"><div><p class="lb">Finanças</p><h1 class="h1">Parcerias</h1></div></div>' +
+    '<p class="sm" style="margin:6px 0 14px">Clientes com a origem de um parceiro (ex.: «Glit Wedding»). O casal tem ' + PARC['Glit Wedding'].desc + ' % de desconto nos pacotes; o parceiro recebe ' + PARC['Glit Wedding'].bon + ' % do pacote já com o desconto (sem extras nem deslocação).</p>' +
+    '<div class="kpi"><div><span class="lb">Clientes</span><span class="num">' + l.length + '</span></div><div><span class="lb">Faturado</span><span class="num">' + eur(sum(l, function (c) { return c.valor_final; })) + '</span></div><div><span class="lb">Bonificação por pagar</span><span class="num">' + eur(tot - pago) + '</span></div><div><span class="lb">Já paga</span><span class="num">' + eur(pago) + '</span></div></div>' +
+    '<hr class="st"><p class="lb gl">Por pagar · ' + l.filter(function (c) { return !paga(c); }).length + '</p>' + (l.filter(function (c) { return !paga(c); }).map(linha).join('') || '<p class="em">Nada por pagar.</p>') +
+    (l.some(paga) ? '<hr class="st"><p class="lb gl">Pagas · ' + l.filter(paga).length + '</p>' + l.filter(paga).map(linha).join('') : '') + '</div>';
+}
 var respTag2 = function (q) { return '<span class="qm ' + (q === 'Gabriel' ? 'pg' : q === 'Ylana' ? 'py' : 'pa') + '">' + E(q || 'Empresa') + '</span>'; };
 var CAMPOS_DESP = [['Despesa', [['descricao', 'Descrição (ex.: Adobe Creative Cloud)', 'text'], ['categoria', 'Categoria', 'sel', CAT_DESP], ['valor', 'Valor (€)', 'number'], ['frequencia', 'Frequência', 'sel', ['Mensal', 'Anual']], ['dia_de_cobranca', 'Dia de cobrança (1 a 31)', 'number'], ['quem_paga', 'Quem paga', 'sel', ['Empresa', 'Gabriel', 'Ylana']], ['notas', 'Notas', 'area'], ['ativa', 'Ativa (desmarque se cancelou)', 'chk']]]];
 function editarDesp(d) { form(d ? 'Editar despesa' : 'Nova despesa', CAMPOS_DESP, d ? Object.assign({}, d) : { categoria: 'Software', frequencia: 'Mensal', quem_paga: 'Empresa', ativa: 'Sim' }, function (v) { if (!String(v.descricao || '').trim()) return toast('Indique a descrição.', 1); if (!(+v.valor >= 0) || v.valor === '') return toast('Indique o valor.', 1); run(rpc('api_desp_guardar', d ? d.id : '', v), 'Despesa guardada'); }); }
@@ -2624,7 +2641,7 @@ function vFicha() {
   if (tab === 'q') h = qAba(c);
   if (tab === 'n') h = '<div class="fm" style="margin-top:20px"><label><span>Notas do casal</span><textarea id="nt" rows="7">' + E(c.observacoes) + '</textarea></label></div><div class="btns"><button class="b1" data-a="sn" data-id="' + E(id) + '">Guardar notas</button></div>';
   return '<div class="w"><div><button class="bk" data-a="go" data-v="cli">← Clientes</button>' +
-    '<h1 class="h1 fh">' + E(c.nome_do_casal) + '</h1><p class="tgs">' + (c.arquivado === 'Sim' ? tg('Arquivado', 'gy') : '') + tg(c.status) + tg(c.estado_do_pagamento) + (c.aviso_de_data ? tg(av(c.aviso_de_data), 'rd') : '') + '</p>' +
+    '<h1 class="h1 fh">' + E(c.nome_do_casal) + '</h1><p class="tgs">' + (c.arquivado === 'Sim' ? tg('Arquivado', 'gy') : '') + tg(c.status) + (PARC[c.origem] ? tg('Fechou pela ' + c.origem, 'oc') : '') + tg(c.estado_do_pagamento) + (c.aviso_de_data ? tg(av(c.aviso_de_data), 'rd') : '') + '</p>' +
     (dono() ? '<p class="sm" style="margin:-4px 0 8px">' + (c.arquivado === 'Sim' ? '<button class="lnk" data-a="arq" data-id="' + E(id) + '" data-v="0">Restaurar este cliente</button>' : '<button class="lnk" data-a="excCli" data-id="' + E(id) + '">Excluir este cliente</button>') + '</p>' : '') +
     '<p class="meta">' + [ehCas(c) ? '' : E(catDe(c) + (c.subtipo ? ' · ' + c.subtipo : '')), fd(c.data_do_evento) + (d !== null && d >= 0 ? ' · faltam ' + d + ' dias' : ''), E(c.local_da_cerimonia), E(c.tipo_de_servico)].filter(Boolean).join(' · ') + '</p>' +
     contactos(c, icB('cont', 'Contacto', 'vcf', id) + (temQ(c) ? icB('link', 'Página do casal', 'pcasal', id) : '') + (c.pasta_no_drive ? icA('pasta', 'Drive', su(c.pasta_no_drive), 1) : '') + (c.link_da_galeria ? icA('gal', 'Galeria', su(c.link_da_galeria), 1) : '')) +
@@ -2642,8 +2659,10 @@ function gerar(id, force) { run(rpc('api_parcelas', id, force), 'Parcelas criada
 var pv = function (u) { return String(u || '').replace('#', '?pre=1#'); };
 var fdt = function (s) { s = String(s || ''); return s ? fd(s.slice(0, 10)) + (s.length > 11 ? ' às ' + s.slice(11, 16) : '') : ''; };
 function propsDe(o) { return PROP.filter(function (p) { return p.orc && p.orc === o.id; }).sort(function (a, b) { return a.criada < b.criada ? 1 : -1; }); }
+// parceiros (wedding planners): a origem do cliente tem o nome do parceiro. desc = desconto ao casal (só pacotes); bon = bonificação ao parceiro
+var PARC = { 'Glit Wedding': { id: 'glit', desc: 5, bon: 5 } };
 function linkNova(o) {
-  var a = [['nova', '1'], ['casal', o.nome_do_casal], ['data', o.data_do_evento], ['local', o.local], ['tel', o.telefone], ['orc', o.id], ['idioma', o.idioma === 'English' ? 'en' : o.idioma === 'Português' ? 'pt' : '']];
+  var a = [['parceiro', PARC[o.origem] ? PARC[o.origem].id : ''], ['nova', '1'], ['casal', o.nome_do_casal], ['data', o.data_do_evento], ['local', o.local], ['tel', o.telefone], ['orc', o.id], ['idioma', o.idioma === 'English' ? 'en' : o.idioma === 'Português' ? 'pt' : '']];
   return SITE + '/propostas/#' + a.filter(function (x) { return x[1] !== '' && x[1] != null; }).map(function (x) { return x[0] + '=' + encodeURIComponent(String(x[1])); }).join('&');
 }
 function caixaProp(o) {
@@ -2938,6 +2957,9 @@ var act = {
   eqe: function (d) { editarEq((D.eq || []).find(function (x) { return String(x.id) === d.id; })); },
   eqx: function (d) { var x = (D.eq || []).find(function (y) { return String(y.id) === d.id; }); if (x) ask('Apagar «' + E(x.nome) + '»?', function () { run(rpc('api_eq_apagar', d.id), 'Equipamento apagado (há uma cópia na aba «Apagados» da planilha)'); }, 'Apagar', '<p class="sm">Fica uma cópia na aba «Apagados» da planilha, para recuperar se for engano.</p>'); },
   dspn: function () { editarDesp(null); },
+  fichaP: function (d) { APP = 'bast'; ficha(d.id, 'r', 1); },
+  bonP: function (d) { var c = cli(d.id), b = c && bonDe(c); if (!b) return; ask('Marcar como paga a bonificação de ' + eur(b.valor) + ' à ' + E(c.origem) + ' (casal ' + E(c.nome_do_casal) + ')?', function () { var dt = ($('#bonDt') || {}).value || TODAY; run(rpc('api_bon_pagar', d.id, b.valor, b.base, dt), 'Bonificação marcada como paga'); }, 'Marcar paga', '<div class="fm"><label><span>Data do pagamento</span><input type="date" id="bonDt" value="' + TODAY + '"></label></div>'); },
+  bonX: function (d) { ask('Desfazer o «paga» desta bonificação?', function () { run(rpc('api_bon_desfazer', d.id), 'Bonificação voltou a «por pagar»'); }, 'Desfazer'); },
   dspe: function (d) { var x = (D.desp || []).find(function (y) { return String(y.id) === d.id; }); if (!x) return; editarDesp(x); },
   dspx: function (d) { var x = (D.desp || []).find(function (y) { return String(y.id) === d.id; }); if (x) ask('Apagar a despesa «' + E(x.descricao) + '»?', function () { run(rpc('api_desp_apagar', d.id), 'Despesa apagada (há uma cópia na aba «Apagados» da planilha)'); }, 'Apagar', '<p class="sm">Se só foi cancelada, pode antes desmarcar «Ativa». Fica uma cópia na aba «Apagados» da planilha.</p>'); },
   bkx: function (d) { var c = cli(d.id), p = posDe(d.id), b = 'backup_' + d.n + '_'; if (!c || !p[b + 'confirmado_por']) return; var ficam = nAtivos(p) - 1;
@@ -3203,7 +3225,7 @@ function render() {
   $('.mh .nw').hidden = APP === 'prop' || APP === 'om'; $('.mh .pqh').hidden = APP !== 'bast';
   $('#v').hidden = APP === 'prop'; $('#pa').hidden = APP !== 'prop';
   $$('.mh [data-a=go], .bnav [data-a=go]').forEach(function (b) { var on = b.dataset.v === view || (view === 'ficha' && b.dataset.v === 'cli') || (view === 'sesv' && b.dataset.v === 'ses') || (view === 'sesf' && b.dataset.v === 'ses') || (view === 'omtf' && b.dataset.v === 'omt') || (view === 'omcf' && b.dataset.v === 'omc'); b.classList.toggle('on', on); if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
-  $('#v').innerHTML = ({ hoje: vHoje, orc: vOrc, cli: vCli, ag: vAg, ficha: vFichaArq, ses: vSes, sesv: vSesV, sesf: vSesF, reu: vReu, quest: vQuest, fres: vFres, frec: vFrec, ffat: vFfat, prop: vProp, equipa: vEquipa, pos: vPos, equip: vEquip, fdesp: vDesp, omh: vOmHoje, omt: vOmTrab, omtf: vOmTrabF, omr: vOmRec, omc: vOmCli, omcf: vOmCliF, omf: vOmFin })[view]();
+  $('#v').innerHTML = ({ hoje: vHoje, orc: vOrc, cli: vCli, ag: vAg, ficha: vFichaArq, ses: vSes, sesv: vSesV, sesf: vSesF, reu: vReu, quest: vQuest, fres: vFres, frec: vFrec, ffat: vFfat, prop: vProp, equipa: vEquipa, pos: vPos, equip: vEquip, fdesp: vDesp, fparc: vParc, omh: vOmHoje, omt: vOmTrab, omtf: vOmTrabF, omr: vOmRec, omc: vOmCli, omcf: vOmCliF, omf: vOmFin })[view]();
   tbx();
   var ct = $('.ctab'); if (ct) { var on = ct.querySelector('.on'); if (on && on.offsetLeft + on.offsetWidth > ct.clientWidth) ct.scrollLeft = on.offsetLeft - 20; var f = function () { ct.classList.toggle('fim', ct.scrollLeft + ct.clientWidth >= ct.scrollWidth - 4); }; f(); ct.addEventListener('scroll', f, { passive: true }); }
   try { R.style.setProperty('--mhh', $('.mh').offsetHeight + 'px'); } catch (e) { }

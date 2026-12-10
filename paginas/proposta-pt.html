@@ -33,6 +33,13 @@ body:has(.ob-sl),body.ob-on{background:var(--ob-dk)!important;margin:0}
 .ob-cr{background:var(--ob-cr)!important;color:var(--ob-dk)}
 .ob-exp{display:none!important;background:var(--ob-cr)!important;color:var(--ob-dk);border-bottom:1px dashed #8a5a34}
 body.ob-expirada .ob-exp{display:block!important}
+.ob-riscado{opacity:.55;font-size:.86em;text-decoration-thickness:1px}
+.ob-parc{text-align:center;margin:18px auto 0;color:inherit;font-family:Montserrat,Arial,sans-serif}
+.ob-parc-x{display:block;font:300 18px/1 Montserrat,Arial,sans-serif;opacity:.7;margin-bottom:6px}
+.ob-parc-lg{display:inline-flex;flex-direction:column;align-items:center}
+.ob-parc-lg img{height:46px;width:auto;display:block}
+.ob-parc-w{font-size:8px;letter-spacing:.55em;margin:4px 0 0 .55em;color:#c9a15a}
+.ob-parc-c{display:block;margin-top:10px;font-size:10px;letter-spacing:.18em;text-transform:uppercase;opacity:.85}
 /* papel amarrotado: faixas e cartões */
 .ob-sl .elementor-section.ob-paper{background:#f6f5f2 var(--ob-papel) center/cover!important;color:var(--ob-dk);margin:3cqw -6cqw 0!important;width:auto!important;padding:3cqw 0 3.4cqw!important}
 .ob-sl .elementor-section.ob-card{background:#f6f5f2 var(--ob-papel) center/cover!important;color:var(--ob-dk);width:55cqw!important;margin:2.5cqw auto 0!important;padding:3cqw 0!important}
@@ -124,13 +131,13 @@ var B = document.body;
 if (!B || B.classList.contains('elementor-editor-active') || /elementor-preview/.test(location.search)) return; // no editor do Elementor mostra as etiquetas para editar
 var EN = IDIOMA === 'en';
 var L = EN ? { carregar: 'Preparing your proposal', falta: 'This link is incomplete. Please ask us for a new one.', nao: 'We could not open this proposal. Please try again in a moment or message us on WhatsApp.', semData: 'date to be confirmed', calc: 'To be calculated', consulta: 'On request', video: 'VIDEO IN THE ONLINE VERSION OF THIS PROPOSAL',
-  reservar: 'Hi! We saw the Old Boots proposal for {casal} ({data}) and would love to book the date.', reservarP: 'Hi! We saw the Old Boots {ano} prices and would love to know more.', tituloP: 'Prices {ano}', renovar: 'Hi! The Old Boots proposal for {casal} has expired. Could you send us an updated one?' }
+  reservar: 'Hi! We saw the Old Boots proposal for {casal} ({data}) and would love to book the date.', reservarP: 'Hi! We saw the Old Boots {ano} prices and would love to know more.', reservarG: 'Hi! We are {parceiro} clients and saw the Old Boots {ano} prices. We would love to know more.', clientesDe: '{parceiro} clients', cond: '{parceiro} condition · −{d}% on packages', tituloP: 'Prices {ano}', renovar: 'Hi! The Old Boots proposal for {casal} has expired. Could you send us an updated one?' }
   : { carregar: 'A preparar a vossa proposta', falta: 'Este link está incompleto. Peça-nos um novo, por favor.', nao: 'Não conseguimos abrir esta proposta. Tente daqui a pouco ou fale connosco pelo WhatsApp.', semData: 'data a definir', calc: 'À calcular', consulta: 'Sob consulta', video: 'VÍDEO NA VERSÃO ONLINE DESTA PROPOSTA',
-  reservar: 'Olá! Vimos a proposta Old Boots para {casal} ({data}) e gostávamos de reservar a data.', reservarP: 'Olá! Vimos os preços Old Boots de {ano} e gostávamos de saber mais.', tituloP: 'Preços {ano}', renovar: 'Olá! A proposta Old Boots para {casal} expirou. Podem enviar-nos uma proposta atualizada?' };
+  reservar: 'Olá! Vimos a proposta Old Boots para {casal} ({data}) e gostávamos de reservar a data.', reservarP: 'Olá! Vimos os preços Old Boots de {ano} e gostávamos de saber mais.', reservarG: 'Olá! Somos clientes da {parceiro} e vimos os preços Old Boots de {ano}. Gostávamos de saber mais.', clientesDe: 'Clientes {parceiro}', cond: 'Condição {parceiro} · −{d}% nos pacotes', tituloP: 'Preços {ano}', renovar: 'Olá! A proposta Old Boots para {casal} expirou. Podem enviar-nos uma proposta atualizada?' };
 var q = new URLSearchParams(location.search), PDF = q.get('pdf') === '1', PREVIA = PDF || q.get('pre') === '1';
 var COD = (location.hash || '').replace(/^#/, '').trim();
 // página padrão (preços de um ano, sem casal): o widget do WordPress tem data-ano="2027"
-var CX = document.querySelector('[data-ob][data-ano]'), ANO = CX ? String(CX.getAttribute('data-ano') || '') : '';
+var CX = document.querySelector('[data-ob][data-ano]'), ANO = CX ? String(CX.getAttribute('data-ano') || '') : '', PARC = CX ? String(CX.getAttribute('data-parceiro') || '').replace(/[^a-z0-9-]/g, '') : '';
 if (!/^20\d\d$/.test(ANO)) ANO = '';
 if (ANO) { var nx = document.createElement('meta'); nx.name = 'robots'; nx.content = 'noindex, nofollow'; document.head.appendChild(nx); }
 B.classList.add('ob-on', 'ob-carregando');
@@ -148,14 +155,31 @@ function dataLonga(s) { if (!s) return L.semData; var d = new Date(s + 'T12:00:0
 function dataCurta(s) { if (!s) return L.semData.toUpperCase(); var p = s.split('-'); return p[2] + '.' + p[1] + '.' + p[0]; }
 function wa(t) { return 'https://wa.me/' + WHATSAPP + '?text=' + encodeURIComponent(t); }
 
+// selo do parceiro na capa: logótipo (só as letras) + «WEDDING» + condição; cor clara ou escura conforme o fundo da capa
+function selo(pc) {
+  var cap = document.querySelector('[data-ob-capa]') || document.querySelector('.ob-sl .elementor-widget-heading'); if (!cap || document.getElementById('ob-parc')) return;
+  var cor = getComputedStyle(cap).color, m = /(\d+)\D+(\d+)\D+(\d+)/.exec(cor), claro = m ? (+m[1] + +m[2] + +m[3]) / 3 > 150 : false;
+  var b = document.createElement('div'); b.id = 'ob-parc'; b.className = 'ob-parc';
+  var im = document.createElement('img'); im.alt = pc.nome; im.src = String(pc.logo || '').replace(/\.png$/, claro ? '-creme.png' : '.png');
+  var w = document.createElement('span'); w.className = 'ob-parc-w'; w.textContent = 'WEDDING';
+  var c = document.createElement('span'); c.className = 'ob-parc-c'; c.textContent = L.cond.replace('{parceiro}', pc.nome).replace('{d}', pc.desconto);
+  var x = document.createElement('span'); x.className = 'ob-parc-x'; x.textContent = '×';
+  var lg = document.createElement('span'); lg.className = 'ob-parc-lg'; lg.appendChild(im); lg.appendChild(w);
+  b.appendChild(x); b.appendChild(lg); b.appendChild(c);
+  cap.parentNode.insertBefore(b, cap.nextSibling);
+}
 function aplicar(d) {
+  (function () { // marca a linha da capa «( casal · data )» (é aí que entra o selo do parceiro)
+    var w = document.querySelector('.ob-sl') && document.createTreeWalker(document.querySelector('.ob-sl'), NodeFilter.SHOW_TEXT, null), n;
+    while (w && (n = w.nextNode())) if (n.nodeValue.indexOf('{data_curta}') >= 0) { var el = n.parentElement && (n.parentElement.closest('.elementor-widget') || n.parentElement); if (el) el.setAttribute('data-ob-capa', '1'); break; }
+  })();
   if (d.padrao) { // página padrão: esconde o que é de um casal (nome, data, local, validade)
     Array.prototype.forEach.call(document.querySelectorAll('.ob-sl, .ob-exp'), function (r) {
       var w = document.createTreeWalker(r, NodeFilter.SHOW_TEXT, null), n;
       var l = []; while ((n = w.nextNode())) if (/\{(casal|data|data_curta|local|validade)\}/.test(n.nodeValue)) l.push(n);
       l.forEach(function (n) { var el = n.parentElement && (n.parentElement.closest('.elementor-widget') || n.parentElement); if (!el) return;
         if (el.getAttribute('data-ob-ano')) n.nodeValue = '';
-        else if (/\{data_curta\}/.test(el.textContent)) { el.setAttribute('data-ob-ano', '1'); n.nodeValue = '( ' + (EN ? 'PRICES ' : 'PREÇOS ') + (d.ano || '') + ' )'; } // a linha «( casal · data )» da capa passa a mostrar o ano
+        else if (/\{data_curta\}/.test(el.textContent)) { el.setAttribute('data-ob-ano', '1'); n.nodeValue = '( ' + (d.parceiro ? String(d.parceiro.nome).toUpperCase() + ' · ' : (EN ? 'PRICES ' : 'PREÇOS ')) + (d.ano || '') + ' )'; } // a linha «( casal · data )» da capa passa a mostrar o ano
         else el.style.display = 'none'; });
     });
   }
@@ -164,12 +188,24 @@ function aplicar(d) {
   ['fotos_meio', 'fotos_completo', 'filme_meio', 'filme_completo', 'ff_meio', 'ff_completo', 'seg_fot', 'seg_vid', 'cer', 'hora', 'drone'].forEach(function (k) {
     var p = (d.precos || {})[k]; v[k] = dinheiro(p); v[k + '_iva'] = p === '' || p == null ? L.consulta : dinheiro(p * 1.23);
   });
+  var PAC = ['fotos_meio', 'fotos_completo', 'filme_meio', 'filme_completo', 'ff_meio', 'ff_completo'], ORIG = {};
+  if (d.parceiro && +d.parceiro.desconto > 0) PAC.forEach(function (k) { // parceiro: desconto só nos pacotes; o preço normal aparece riscado ao lado
+    var p = (d.precos || {})[k]; if (p === '' || p == null) return; var f = 1 - (+d.parceiro.desconto) / 100;
+    ORIG[k] = v[k]; ORIG[k + '_iva'] = v[k + '_iva']; v[k] = dinheiro(p * f); v[k + '_iva'] = dinheiro(p * f * 1.23);
+  });
   // troca {etiquetas} pelo texto da proposta (só em texto: nunca vira código)
   var raizes = document.querySelectorAll('.ob-sl, .ob-exp');
   Array.prototype.forEach.call(raizes, function (r) {
     var w = document.createTreeWalker(r, NodeFilter.SHOW_TEXT, null), n, l = [];
     while ((n = w.nextNode())) if (n.nodeValue.indexOf('{') >= 0) l.push(n);
-    l.forEach(function (t) { t.nodeValue = t.nodeValue.replace(/\{([a-z_]+)\}/g, function (m, k) { return Object.prototype.hasOwnProperty.call(v, k) ? v[k] : m; }); });
+    l.forEach(function (t) {
+      if (!/\{([a-z_]+)\}/.test(t.nodeValue) || !Object.keys(ORIG).some(function (k) { return t.nodeValue.indexOf('{' + k + '}') >= 0; })) { t.nodeValue = t.nodeValue.replace(/\{([a-z_]+)\}/g, function (m, k) { return Object.prototype.hasOwnProperty.call(v, k) ? v[k] : m; }); return; }
+      var fr = document.createDocumentFragment(), partes = t.nodeValue.split(/(\{[a-z_]+\})/);
+      partes.forEach(function (x) { var m = /^\{([a-z_]+)\}$/.exec(x); if (!m) { if (x) fr.appendChild(document.createTextNode(x)); return; }
+        var k = m[1]; if (ORIG[k]) { var s = document.createElement('s'); s.className = 'ob-riscado'; s.textContent = ORIG[k]; fr.appendChild(s); fr.appendChild(document.createTextNode(' ')); }
+        fr.appendChild(document.createTextNode(Object.prototype.hasOwnProperty.call(v, k) ? v[k] : x)); });
+      t.parentNode.replaceChild(fr, t);
+    });
   });
   if (!d.iva) B.classList.add('ob-sem-iva');
   ['seg_fot', 'seg_vid', 'cer', 'hora', 'drone'].forEach(function (k) {
@@ -201,7 +237,8 @@ function aplicar(d) {
     i.title = EN ? 'Video: how it works' : 'Vídeo: como funciona o processo'; i.allow = 'fullscreen; picture-in-picture'; i.allowFullscreen = true; i.loading = 'lazy';
     f.textContent = ''; f.appendChild(i);
   });
-  var t1 = wa(d.padrao ? L.reservarP.replace('{ano}', v.ano) : L.reservar.replace('{casal}', v.casal).replace('{data}', v.data)), t2 = wa(L.renovar.replace('{casal}', v.casal));
+  if (d.parceiro) selo(d.parceiro);
+  var t1 = wa(d.padrao && d.parceiro ? L.reservarG.replace('{parceiro}', d.parceiro.nome).replace('{ano}', v.ano) : d.padrao ? L.reservarP.replace('{ano}', v.ano) : L.reservar.replace('{casal}', v.casal).replace('{data}', v.data)), t2 = wa(L.renovar.replace('{casal}', v.casal));
   Array.prototype.forEach.call(document.querySelectorAll('.ob-wa a'), function (a) { a.href = t1; a.target = '_blank'; a.rel = 'noopener'; });
   Array.prototype.forEach.call(document.querySelectorAll('.ob-wa2 a'), function (a) { a.href = t2; a.target = '_blank'; a.rel = 'noopener'; });
   // páginas antigas: troca a foto final pelo enquadramento do PDF
@@ -210,7 +247,7 @@ function aplicar(d) {
     if (/ob-final\.jpg/.test(u + ds)) { var n = 'https://oldbootsphotoandfilm-hub.github.io/oldboots-site/imagens/ob-final-2.jpg'; im.removeAttribute('srcset'); im.removeAttribute('data-srcset'); im.removeAttribute('sizes'); if (ds) im.setAttribute('data-src', n); im.setAttribute('src', n); }
   });
   if (d.expirada) B.classList.add('ob-expirada');
-  document.title = d.padrao ? L.tituloP.replace('{ano}', v.ano) + ' · Old Boots' : (EN ? 'Proposal · ' : 'Proposta · ') + v.casal + ' · Old Boots';
+  document.title = d.padrao && d.parceiro ? 'Old Boots × ' + d.parceiro.nome : d.padrao ? L.tituloP.replace('{ano}', v.ano) + ' · Old Boots' : (EN ? 'Proposal · ' : 'Proposta · ') + v.casal + ' · Old Boots';
 }
 
 // títulos: encolhem até caberem dentro das margens da página
@@ -258,7 +295,7 @@ function gerarPDF() {
 
 if (!ANO && !/^[A-Za-z0-9]{20,40}$/.test(COD)) { msg(L.falta); return; }
 var ctrl = new AbortController(), tempo = setTimeout(function () { ctrl.abort(); }, 25000);
-fetch(ENDPOINT, { method: 'POST', body: JSON.stringify(ANO ? { fn: 'padrao', a: [ANO, IDIOMA] } : { fn: 'ver', a: [COD, PREVIA] }), signal: ctrl.signal, credentials: 'omit' })
+fetch(ENDPOINT, { method: 'POST', body: JSON.stringify(ANO ? { fn: 'padrao', a: [ANO, IDIOMA, PARC] } : { fn: 'ver', a: [COD, PREVIA] }), signal: ctrl.signal, credentials: 'omit' })
   .then(function (r) { return r.json(); })
   .then(function (j) {
     clearTimeout(tempo);
