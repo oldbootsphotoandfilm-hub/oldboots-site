@@ -37,12 +37,12 @@ body .ob-sl,body .ob-exp{transition:opacity .45s ease}
 body.ob-troca .ob-sl,body.ob-troca .ob-exp{opacity:0}
 .ob-a{opacity:0;transform:translateY(12px);transition:opacity 1.6s cubic-bezier(.22,.61,.36,1),transform 1.6s cubic-bezier(.22,.61,.36,1)}
 .ob-a.ob-in{opacity:1;transform:none}
-.ob-anos{position:fixed;top:max(12px,env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);z-index:9999;display:flex;align-items:center;gap:4px;padding:5px 6px 5px 14px;background:rgba(43,42,7,.88);border:1px solid rgba(255,244,207,.35);border-radius:99px;font:500 11px/1 Montserrat,Arial,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#fff4cf;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);animation:obanos .6s ease both}
+.ob-anos{position:relative;display:flex;width:max-content;max-width:calc(100vw - 32px);margin:14px auto 12px;align-items:center;gap:4px;padding:5px 6px 5px 14px;white-space:nowrap;background:rgba(43,42,7,.88);border:1px solid rgba(255,244,207,.35);border-radius:99px;font:500 11px/1 Montserrat,Arial,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#fff4cf;animation:obanos .6s ease both}
 .ob-anos span{margin-right:6px;opacity:.8}
 .ob-anos button{all:unset;cursor:pointer;padding:7px 12px;border-radius:99px;font:inherit;letter-spacing:.12em}
 .ob-anos button.on{background:#fff4cf;color:#2b2a07}
 .ob-anos button:focus-visible{outline:2px solid #fff4cf;outline-offset:2px}
-@keyframes obanos{from{opacity:0;transform:translate(-50%,-10px)}}
+@keyframes obanos{from{opacity:0;transform:translateY(-10px)}}
 .ob-riscado{opacity:.55;font-size:.86em;text-decoration-thickness:1px}
 .ob-parc{text-align:center;margin:6px auto 0;color:inherit;font-family:Montserrat,Arial,sans-serif}
 .ob-parc-x{display:block;font:300 18px/1 Montserrat,Arial,sans-serif;opacity:.7;margin-bottom:6px}
@@ -214,7 +214,7 @@ function anos(d) { // botões «Casamento em 2027 | 2028» (só na página do pa
     x.onclick = function () { if (!on) trocarAno(String(a)); };
     b.appendChild(x);
   });
-  document.body.appendChild(b);
+  var p1 = document.querySelector('.ob-sl'); if (p1) p1.parentNode.insertBefore(b, p1); else document.body.appendChild(b); // fica no topo, antes da capa (não acompanha o scroll)
 }
 // animações como no site: cada bloco aparece a subir suavemente quando entra no ecrã (não no PDF)
 function animar() {
