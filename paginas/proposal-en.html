@@ -33,6 +33,14 @@ body:has(.ob-sl),body.ob-on{background:var(--ob-dk)!important;margin:0}
 .ob-cr{background:var(--ob-cr)!important;color:var(--ob-dk)}
 .ob-exp{display:none!important;background:var(--ob-cr)!important;color:var(--ob-dk);border-bottom:1px dashed #8a5a34}
 body.ob-expirada .ob-exp{display:block!important}
+.ob-a{opacity:0;transform:translateY(26px);transition:opacity .9s ease,transform .9s cubic-bezier(.2,.7,.2,1)}
+.ob-a.ob-in{opacity:1;transform:none}
+.ob-anos{position:fixed;top:max(12px,env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);z-index:9999;display:flex;align-items:center;gap:4px;padding:5px 6px 5px 14px;background:rgba(43,42,7,.88);border:1px solid rgba(255,244,207,.35);border-radius:99px;font:500 11px/1 Montserrat,Arial,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#fff4cf;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);animation:obanos .6s ease both}
+.ob-anos span{margin-right:6px;opacity:.8}
+.ob-anos button{all:unset;cursor:pointer;padding:7px 12px;border-radius:99px;font:inherit;letter-spacing:.12em}
+.ob-anos button.on{background:#fff4cf;color:#2b2a07}
+.ob-anos button:focus-visible{outline:2px solid #fff4cf;outline-offset:2px}
+@keyframes obanos{from{opacity:0;transform:translate(-50%,-10px)}}
 .ob-riscado{opacity:.55;font-size:.86em;text-decoration-thickness:1px}
 .ob-parc{text-align:center;margin:6px auto 0;color:inherit;font-family:Montserrat,Arial,sans-serif}
 .ob-parc-x{display:block;font:300 18px/1 Montserrat,Arial,sans-serif;opacity:.7;margin-bottom:6px}
@@ -139,6 +147,8 @@ var COD = (location.hash || '').replace(/^#/, '').trim();
 // página padrão (preços de um ano, sem casal): o widget do WordPress tem data-ano="2027"
 var CX = document.querySelector('[data-ob][data-ano]'), ANO = CX ? String(CX.getAttribute('data-ano') || '') : '', PARC = CX ? String(CX.getAttribute('data-parceiro') || '').replace(/[^a-z0-9-]/g, '') : '';
 if (!/^20\d\d$/.test(ANO)) ANO = '';
+var ANO_BASE = ANO; // página do parceiro: o ano escolhe-se no topo (botões) ou no endereço, ex.: /glit#2028
+if (ANO && PARC && /^#20\d\d$/.test(location.hash) && Math.abs(+location.hash.slice(1) - +ANO) <= 1) ANO = location.hash.slice(1);
 if (ANO) { var nx = document.createElement('meta'); nx.name = 'robots'; nx.content = 'noindex, nofollow'; document.head.appendChild(nx); }
 B.classList.add('ob-on', 'ob-carregando');
 var load = document.createElement('div'); load.id = 'ob-load'; load.setAttribute('role', 'status');
@@ -173,6 +183,26 @@ function centrarCapa() { // capa: título e subtítulo centrados (como no PDF)
   Array.prototype.forEach.call(c.querySelectorAll('.ob-T.ob-l'), function (e) { e.classList.remove('ob-l'); e.classList.add('ob-c'); });
   Array.prototype.forEach.call(c.querySelectorAll('.ob-S.ob-over'), function (e) { e.classList.remove('ob-px'); e.classList.add('ob-c'); });
 }
+function anos(d) { // botões «Casamento em 2027 | 2028» (só na página do parceiro)
+  if (!d.padrao || !d.parceiro || document.getElementById('ob-anos')) return;
+  var b = document.createElement('div'); b.id = 'ob-anos'; b.className = 'ob-anos'; b.setAttribute('role', 'group'); b.setAttribute('aria-label', EN ? 'Wedding year' : 'Ano do casamento');
+  var s = document.createElement('span'); s.textContent = EN ? 'Wedding in' : 'Casamento em'; b.appendChild(s);
+  [+ANO_BASE, +ANO_BASE + 1].forEach(function (a) {
+    var x = document.createElement('button'); x.type = 'button'; x.textContent = a; var on = String(a) === String(d.ano); x.setAttribute('aria-pressed', on); if (on) x.className = 'on';
+    x.onclick = function () { if (on) return; location.hash = String(a); location.reload(); };
+    b.appendChild(x);
+  });
+  document.body.appendChild(b);
+}
+// animações como no site: cada bloco aparece a subir suavemente quando entra no ecrã (não no PDF)
+function animar() {
+  if (PDF || !('IntersectionObserver' in window) || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
+  var io = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('ob-in'); io.unobserve(e.target); } }); }, { rootMargin: '0px 0px -8% 0px' });
+  Array.prototype.forEach.call(document.querySelectorAll('.ob-sl'), function (sec) {
+    var w = Array.prototype.filter.call(sec.querySelectorAll('.elementor-widget'), function (x) { return !x.querySelector('.elementor-widget') && x.offsetParent; });
+    w.forEach(function (x, i) { x.classList.add('ob-a'); x.style.transitionDelay = Math.min(i * 70, 420) + 'ms'; io.observe(x); });
+  });
+}
 function aplicar(d) {
   centrarCapa();
   (function () { // marca a linha da capa «( casal · data )» (é aí que entra o selo do parceiro)
@@ -198,7 +228,8 @@ function aplicar(d) {
   var PAC = ['fotos_meio', 'fotos_completo', 'filme_meio', 'filme_completo', 'ff_meio', 'ff_completo'], ORIG = {};
   if (d.parceiro && +d.parceiro.desconto > 0) PAC.forEach(function (k) { // parceiro: desconto só nos pacotes; o preço normal aparece riscado ao lado
     var p = (d.precos || {})[k]; if (p === '' || p == null) return; var f = 1 - (+d.parceiro.desconto) / 100;
-    ORIG[k] = v[k]; ORIG[k + '_iva'] = v[k + '_iva']; v[k] = dinheiro(p * f); v[k + '_iva'] = dinheiro(p * f * 1.23);
+    var pd = Math.floor(p * f); // arredondado para baixo ao euro
+    ORIG[k] = v[k]; ORIG[k + '_iva'] = v[k + '_iva']; v[k] = dinheiro(pd); v[k + '_iva'] = dinheiro(pd * 1.23);
   });
   // troca {etiquetas} pelo texto da proposta (só em texto: nunca vira código)
   var raizes = document.querySelectorAll('.ob-sl, .ob-exp');
@@ -309,7 +340,7 @@ fetch(ENDPOINT, { method: 'POST', body: JSON.stringify(ANO ? { fn: 'padrao', a: 
     if (!j || !j.ok) throw new Error((j && j.e) || 'erro');
     aplicar(j.r);
     return pronto().then(function () {
-      B.classList.remove('ob-carregando'); if (load.parentNode) load.parentNode.removeChild(load);
+      B.classList.remove('ob-carregando'); if (load.parentNode) load.parentNode.removeChild(load); anos(j.r); animar();
       if (PDF) gerarPDF();
     });
   })
